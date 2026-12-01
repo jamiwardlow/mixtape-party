@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- PROTOTYPE for #204 (part of #200). Throwaway: answers "how should the single submit box look?". Not production code.
+     Open by double-click. Pick a VARIANT (A/B/C) and a STATE; ← → cycles variants. Sticker Pop light theme. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Submit box prototype (#204)</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFD93D;--shell:#fff;--ink:#1A1033;--muted:#4A3F6B;--accent:#FF4F9A;--cobalt:#3D5AFE;--mint:#5EEAD4;--tang:#FF8A3D;--danger:#B3124F;--art:#FFF3B8;--yt:#FF0000;--am:#FA2D48}
+*{box-sizing:border-box}
+body{margin:0;background:#777;font:14px/1.4 'Courier Prime',monospace;color:var(--ink)}
+.bar{position:sticky;top:0;z-index:5;background:#1A1033;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.bar b{font:400 16px 'Bagel Fat One'}
+.bar button{font:700 12px 'Courier Prime';border:2px solid #fff;background:none;color:#fff;border-radius:99px;padding:3px 12px;cursor:pointer}
+.bar button.on{background:#fff;color:#1A1033}
+.q{max-width:760px;margin:14px auto;color:#fff;padding:0 16px}
+.stage{display:flex;justify-content:center;padding:10px 0 60px}
+.phone{width:340px;min-height:640px;background:var(--bg);border:3px solid #000;border-radius:28px;padding:16px}
+h3{font:400 24px 'Bagel Fat One';transform:rotate(-2deg);margin:4px 0 10px}
+.card{background:var(--shell);border:3px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink);padding:12px;margin-bottom:14px}
+.in{display:flex;align-items:center;gap:8px;background:var(--shell);border:3px solid var(--ink);border-radius:999px;padding:9px 14px;box-shadow:4px 4px 0 var(--ink);margin-bottom:14px;font-weight:700}
+.in .x{margin-left:auto;opacity:.6}
+.lbl{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:2px dashed #1A103333}
+.row:first-child{border-top:0}
+.art{width:44px;height:44px;border:2px solid var(--ink);border-radius:8px;background:var(--art);display:grid;place-items:center;flex:none}
+.t{font-weight:700;line-height:1.15}.m{color:var(--muted);font-size:12px}
+.grow{flex:1;min-width:0}
+.svc{display:inline-flex;align-items:center;gap:4px;font:700 10px 'Courier Prime';border:2px solid var(--ink);border-radius:99px;padding:0 7px;background:var(--shell);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink)}
+.yt{background:var(--yt)}.am{background:var(--am)}.bc{background:#1DA0C3}
+.btn{display:inline-block;font:700 13px 'Courier Prime';background:var(--accent);border:3px solid var(--ink);border-radius:999px;padding:6px 16px;box-shadow:3px 3px 0 var(--ink);color:var(--ink)}
+.note{border:3px solid var(--ink);border-radius:14px;padding:8px 10px;font-size:12px;margin-bottom:12px;background:var(--tang)}
+.note.q2{background:var(--mint)}
+.pill{font:700 11px 'Courier Prime';border:2px solid var(--ink);border-radius:99px;padding:2px 9px;background:var(--shell);display:inline-block;margin-right:4px}
+.big{font:400 20px 'Bagel Fat One';transform:rotate(-1deg)}
+.hint{font-size:11px;color:var(--muted);margin-top:6px}
+/* B: split sticker for merged duplicates */
+.split{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);background:linear-gradient(90deg,var(--yt) 50%,var(--am) 50%);flex:none}
+.stk{position:absolute;top:-10px;right:-6px;transform:rotate(6deg)}
+.cardB{position:relative;background:var(--shell);border:3px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink);padding:12px;margin-bottom:14px}
+.chosen{background:var(--mint)}
+.tag{font-size:10px;font-weight:700;border:2px solid var(--ink);border-radius:6px;padding:0 5px;margin-left:4px;background:var(--art)}
+</style></head><body>
+<div class="bar"><b>Submit box · #204</b>
+ <span id="vb"></span><span style="opacity:.5">|</span><span id="sb"></span></div>
+<div class="q"><b>Question:</b> one box that searches YouTube Music + Apple Music, merges duplicates, and takes a pasted Bandcamp/YTM/Apple link. How do the merged list, merged duplicate, badges, pasted-link, no-results and one-service-down states look? Principle 3: neither service reads as default. Principle 1: the pick card never reveals who/what a guesser sees.</div>
+<div class="stage"><div class="phone" id="p"></div></div>
+<script>
+const R=[ // merged = true means YTM + Apple matched (dedup); one-service rows have s only
+ {t:'Dreams',a:'Fleetwood Mac',d:'4:14',s:['yt','am']},
+ {t:'Dreams (Live 1977)',a:'Fleetwood Mac',d:'4:51',s:['yt'],tag:'live'},
+ {t:'Dreams',a:'The Cranberries',d:'4:30',s:['am']},
+ {t:'Dreams (Remastered)',a:'Beck',d:'3:58',s:['yt','am'],tag:'remaster'},
+ {t:'Dreams',a:'Fleetwood Mac',d:'4:14',s:['yt'],note:'could be the same as the Apple one'},
+];
+const N={yt:'YouTube Music',am:'Apple Music',bc:'Bandcamp'};
+const badge=s=>`<span class="svc"><i class="dot ${s}"></i>${N[s]}</span>`;
+const art='<div class="art">♪</div>';
+const inp=(v,ph)=>`<div class="in">🔎 <span>${v||`<span style="opacity:.5">${ph}</span>`}</span>${v?'<span class="x">✕</span>':''}</div>`;
+const down='<div class="note">Apple Music search isn’t answering right now. Showing YouTube Music only — or paste a link.</div>';
+const cur='● ';
+function head(){return '<h3>Your pick</h3><div class="lbl" style="margin-bottom:6px">Theme: songs about dreams</div>'}
+function nores(v){return `<div class="card"><div class="big">No luck for “${v}”</div><div class="m" style="margin:6px 0">Can’t find it? Paste a link instead — Bandcamp, YouTube Music or Apple Music.</div><span class="btn">Paste a link</span></div>`}
+// ---------------- A: one flat list, small badges, merged = two badges on one row
+const A={name:'Flat list, badges',
+ results(){return head()+inp('dreams','Search or paste a link')+'<div class="card">'+R.slice(0,4).map(r=>`<div class="row">${art}<div class="grow"><div class="t">${r.t}${r.tag?`<span class="tag">${r.tag}</span>`:''}</div><div class="m">${r.a} · ${r.d}</div><div style="margin-top:3px">${r.s.map(badge).join(' ')}</div></div></div>`).join('')+'</div><div class="hint">Two badges = found on both. Tap a row to pick it.</div>'},
+ pasted(){return head()+inp('https://bandcamp.com/…/dreams','Search or paste a link')+`<div class="lbl">We read that link as</div><div class="card"><div class="row">${art}<div class="grow"><div class="t">Dreams</div><div class="m">Fleetwood Mac</div><div style="margin-top:3px">${badge('bc')}</div></div></div><span class="btn">Pick this track</span></div><div class="hint">Pasting replaces the results — no search ran.</div>`},
+ none(){return head()+inp('dreemz xx','Search or paste a link')+nores('dreemz xx')},
+ down(){return head()+inp('dreams','Search or paste a link')+down+'<div class="card">'+R.filter(r=>r.s.includes('yt')).slice(0,3).map(r=>`<div class="row">${art}<div class="grow"><div class="t">${r.t}</div><div class="m">${r.a} · ${r.d}</div><div style="margin-top:3px">${badge('yt')}</div></div></div>`).join('')+'</div>'},
+ empty(){return head()+inp('','Search or paste a link')+'<div class="card"><div class="m">Search a song, or paste a link from Bandcamp, YouTube Music or Apple Music.</div></div>'}};
+// ---------------- B: result cards with one split sticker for merged; service filter row; link gets its own big drop zone
+const B={name:'Sticker cards + link slot',
+ results(){return head()+inp('dreams','Search songs')+'<div style="margin-bottom:10px"><span class="pill">All</span><span class="pill" style="opacity:.55">YouTube Music</span><span class="pill" style="opacity:.55">Apple Music</span></div>'+R.slice(0,4).map(r=>`<div class="cardB" style="padding:8px 10px;margin-bottom:10px"><div class="row" style="border:0;padding:0">${art}<div class="grow"><div class="t">${r.t}${r.tag?`<span class="tag">${r.tag}</span>`:''}</div><div class="m">${r.a} · ${r.d}</div></div>${r.s.length==2?'<span class="split" title="Both"></span>':`<i class="dot ${r.s[0]}" style="width:22px;height:22px"></i>`}</div></div>`).join('')+'<div class="hint">Split disc = on both services. Solid dot = one only.</div><div class="card" style="margin-top:10px"><div class="lbl">Got a link?</div><div class="m">Paste it in the box above — it works there too.</div></div>'},
+ pasted(){return head()+inp('https://music.apple.com/…','Search songs')+`<div class="cardB chosen"><span class="svc stk">${'<i class="dot am"></i>Apple Music'}</span><div class="row" style="border:0">${art}<div class="grow"><div class="t">Dreams</div><div class="m">Fleetwood Mac · 4:14</div></div></div><div class="m" style="margin:6px 0">Also on YouTube Music — guessers hear whichever they listen on.</div><span class="btn">Use this link</span></div>`},
+ none(){return head()+inp('dreemz xx','Search songs')+nores('dreemz xx')},
+ down(){return head()+inp('dreams','Search songs')+'<div style="margin-bottom:10px"><span class="pill">All</span><span class="pill">YouTube Music</span><span class="pill" style="opacity:.4;text-decoration:line-through">Apple Music · down</span></div>'+R.filter(r=>r.s.includes('yt')).slice(0,3).map(r=>`<div class="cardB" style="padding:8px 10px;margin-bottom:10px"><div class="row" style="border:0;padding:0">${art}<div class="grow"><div class="t">${r.t}</div><div class="m">${r.a} · ${r.d}</div></div><i class="dot yt" style="width:22px;height:22px"></i></div></div>`).join('')+'<div class="hint">Filter pills make the outage visible without a banner.</div>'},
+ empty(){return head()+inp('','Search songs')+'<div class="cardB" style="text-align:center"><div class="big">Drop a link</div><div class="m">…or type a song name above.</div><div style="margin-top:8px">'+['bc','yt','am'].map(badge).join(' ')+'</div></div>'}};
+// ---------------- C: no badges at all in the list (neutral); service only revealed on the pick card
+const C={name:'Badge-free, neutral',
+ results(){return head()+inp('dreams','Song or link')+'<div class="card">'+R.slice(0,4).map(r=>`<div class="row">${art}<div class="grow"><div class="t">${r.t}${r.tag?`<span class="tag">${r.tag}</span>`:''}</div><div class="m">${r.a} · ${r.d}</div></div></div>`).join('')+'</div><div class="hint">One list. Services don’t matter until you pick — duplicates are simply gone.</div>'},
+ pasted(){return head()+inp('https://youtu.be/…','Song or link')+`<div class="card chosen"><div class="row" style="border:0">${art}<div class="grow"><div class="t">Dreams</div><div class="m">Fleetwood Mac · 4:14</div></div></div></div><span class="btn">Pick this</span><div class="hint">Link or search, you end up at the same pick card.</div>`},
+ none(){return head()+inp('dreemz xx','Song or link')+'<div class="card"><div class="big">Nothing found</div><div class="m" style="margin-top:6px">Paste a link from Bandcamp, YouTube Music or Apple Music.</div></div>'},
+ down(){return head()+inp('dreams','Song or link')+'<div class="card">'+R.filter(r=>r.s.includes('yt')).slice(0,3).map(r=>`<div class="row">${art}<div class="grow"><div class="t">${r.t}</div><div class="m">${r.a} · ${r.d}</div></div></div>`).join('')+'</div><div class="hint">Silent degrade: fewer results, no warning. Only a footnote: “Some results may be missing.”</div>'},
+ empty(){return head()+inp('','Song or link')+'<div class="m">Type a song or paste a link.</div>'}};
+const V={A,B,C},S=['results','pasted','none','down','empty'],SL={results:'Results (+merge)',pasted:'Pasted link',none:'No results',down:'Apple down',empty:'Empty'};
+let v='A',s='results';
+function draw(){document.getElementById('p').innerHTML=V[v][s]();
+ vb.innerHTML=Object.keys(V).map(k=>`<button class="${k==v?'on':''}" onclick="v='${k}';draw()">${k} · ${V[k].name}</button>`).join(' ');
+ sb.innerHTML=S.map(k=>`<button class="${k==s?'on':''}" onclick="s='${k}';draw()">${SL[k]}</button>`).join(' ')}
+addEventListener('keydown',e=>{const k=Object.keys(V),i=k.indexOf(v);if(e.key=='ArrowRight')v=k[(i+1)%3];else if(e.key=='ArrowLeft')v=k[(i+2)%3];else return;draw()});
+draw();
+</script></body></html>
