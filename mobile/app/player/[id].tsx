@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { Avatar } from '../../lib/Avatar';
-import { useResource } from '../../lib/client';
+import { useApi, useResource } from '../../lib/client';
 import { BestieGroup, type Bestie } from '../../lib/BestieGroup';
 import { FavoritesList, type Favorite } from '../../lib/FavoritesList';
+import { confirmDestructive } from '../../lib/confirm';
 import { ReportBlock } from '../../lib/Moderation';
 import { nameOf } from '../../lib/rounds';
 import { useSession } from '../../lib/session';
@@ -41,11 +42,19 @@ function LeagueGroup({ title, empty, leagues }: { title: string; empty: string; 
 }
 
 export default function Player() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, removeFrom } = useLocalSearchParams<{ id: string; removeFrom?: string }>();
+  const api = useApi();
   const { profile: me } = useSession();
   const { data: player, status } = useResource<PlayerProfile>(id ? `/players/${id}` : null, '');
   const error =
     status === null ? null : status === 0 ? "Couldn't reach the server. Try again." : status === 404 ? "Couldn't find that player." : "Couldn't load this profile.";
+
+  function confirmRemove(name: string) {
+    const remove = async () => {
+      if ((await api(`/leagues/${removeFrom}/members/${id}`, { method: 'DELETE' })).ok) router.back();
+    };
+    confirmDestructive(`Remove ${name}?`, `${name}'s track and guesses in this league will be deleted.`, 'Remove', remove);
+  }
 
   return (
     <Screen label="Player">
@@ -61,6 +70,9 @@ export default function Player() {
                 <TapeButton title="Edit on My Account" onPress={() => router.push('/account')} />
               ) : (
                 <ReportBlock author={player} onBlocked={() => router.back()} />
+              )}
+              {removeFrom && me?.id !== player.accountId && (
+                <TapeButton title="Remove from league" variant="danger" onPress={() => confirmRemove(nameOf(player))} />
               )}
             </JCard>
             <JCard>

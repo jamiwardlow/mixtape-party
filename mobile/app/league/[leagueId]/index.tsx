@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../../lib/Avatar';
 import { ResourceGate, useApi, useResource } from '../../../lib/client';
-import { confirmDestructive } from '../../../lib/confirm';
 import { PlayerLink } from '../../../lib/PlayerLink';
 import { hasSubmitted, nameOf, nextStep, seasonEntry, submissionMark, type Player, type RoundSummary, type SeasonResult } from '../../../lib/rounds';
 import { useSession } from '../../../lib/session';
@@ -84,16 +83,6 @@ export default function LeagueOverview() {
   // Refetches on every focus: coming back from submit leaves this screen mounted, so it'd show stale state.
   const { data: overview, error, reload } = useResource<Overview>(`/leagues/${leagueId}/overview`, 'Could not load this league');
 
-  function confirmRemove(member: Player) {
-    const name = nameOf(member);
-    const remove = async () => {
-      // ponytail: a failure here has no on-screen note (it never had one); add one if hosts hit it.
-      if ((await api(`/leagues/${leagueId}/members/${member.accountId}`, { method: 'DELETE' })).ok) await reload();
-    };
-    const msg = `${name}'s track and guesses in this league will be deleted.`;
-    confirmDestructive(`Remove ${name}?`, msg, 'Remove', remove);
-  }
-
   if (!overview) {
     return (
       <ResourceGate label="Season" error={error} ready={false}>
@@ -171,7 +160,7 @@ export default function LeagueOverview() {
             return (
               <View key={member.accountId} testID={`roster-${member.accountId}`} style={styles.row}>
                 <View style={styles.inline}>
-                  <PlayerLink accountId={member.accountId}>
+                  <PlayerLink accountId={member.accountId} removeFrom={league.isHost && member.accountId !== overview.host.accountId ? league.id : undefined}>
                     <View style={styles.inline}>
                       <Avatar size={28} label="" url={member.avatarUrl} initial={nameOf(member)[0]} />
                       <BodyText>{nameOf(member)}</BodyText>
@@ -182,15 +171,6 @@ export default function LeagueOverview() {
                 <View style={styles.inline}>
                   {mark && <Label>{mark}</Label>}
                   {guessed && <Label>Guessed</Label>}
-                  {league.isHost && member.accountId !== overview.host.accountId && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove ${nameOf(member)}`}
-                      onPress={() => confirmRemove(member)}
-                    >
-                      <Label>Remove</Label>
-                    </Pressable>
-                  )}
                 </View>
               </View>
             );
