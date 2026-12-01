@@ -2,6 +2,7 @@ import { Fragment, type Ref, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  InputAccessoryView,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -274,14 +275,31 @@ export function TapeButton({
 // web branch is a DOM node and can't reach into the StyleSheet.
 export const INPUT_SHAPE = { borderRadius: 14, padding: 12, fontSize: 15, minHeight: 44 };
 
+const DONE_BAR_ID = 'tape-done-bar';
+
+// iOS: single-line fields get a "Done" return key; multiline ones (return = newline) get a Done bar above the keyboard.
 export function TapeInput(props: TextInputProps & { ref?: Ref<TextInput> }) {
   const t = useTheme();
+  const bar = Platform.OS === 'ios' && props.multiline;
   return (
-    <TextInput
-      placeholderTextColor={t.inkMuted}
-      {...props}
-      style={[styles.input, { borderColor: t.ink, borderWidth: t.border, color: t.ink, backgroundColor: t.shell, fontFamily: t.font.body }, props.style]}
-    />
+    <>
+      <TextInput
+        placeholderTextColor={t.inkMuted}
+        returnKeyType="done"
+        inputAccessoryViewID={bar ? DONE_BAR_ID : undefined}
+        {...props}
+        style={[styles.input, { borderColor: t.ink, borderWidth: t.border, color: t.ink, backgroundColor: t.shell, fontFamily: t.font.body }, props.style]}
+      />
+      {bar && (
+        <InputAccessoryView nativeID={DONE_BAR_ID}>
+          <View style={{ alignItems: 'flex-end', backgroundColor: t.shell, borderTopWidth: 1, borderColor: t.ink }}>
+            <Pressable onPress={Keyboard.dismiss} accessibilityRole="button" accessibilityLabel="Done" hitSlop={8} style={{ padding: 12 }}>
+              <Text style={{ color: t.ink, fontFamily: t.font.body, fontSize: 16, fontWeight: '600' }}>Done</Text>
+            </Pressable>
+          </View>
+        </InputAccessoryView>
+      )}
+    </>
   );
 }
 
