@@ -23,6 +23,7 @@ import {
   TrackRow,
   Sprocket,
   TapeButton,
+  HomeButton,
   TapeInput,
 } from '../../../lib/ui';
 
@@ -300,7 +301,7 @@ export default function RoundResults() {
           </View>
         ))}
         </ScrollView>
-        <TapeButton title="Back to home" onPress={() => router.replace('/home')} />
+        <HomeButton />
       </Screen>
     </ResourceGate>
   );

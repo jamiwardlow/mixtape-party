@@ -1,4 +1,5 @@
-import { Fragment, type Ref, useState } from 'react';
+import { Fragment, type Ref, useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import {
   ActivityIndicator,
   Image,
@@ -466,3 +467,17 @@ const styles = StyleSheet.create({
   lbRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12 },
   points: { borderWidth: 2, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 10 },
 });
+
+/** "Back to home", hidden while the iOS keyboard is up so it doesn't ride above the keys. */
+export function HomeButton() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const subs = [
+      Keyboard.addListener('keyboardWillShow', () => setTyping(true)),
+      Keyboard.addListener('keyboardWillHide', () => setTyping(false)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return typing ? null : <TapeButton title="Back to home" onPress={() => router.replace('/home')} />;
+}

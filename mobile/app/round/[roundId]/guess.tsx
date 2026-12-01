@@ -7,7 +7,7 @@ import { FavoriteHeart, Reactions, type Reaction } from '../../../lib/Reactions'
 import { usePreview } from '../../../lib/preview';
 import { commentSaved, guessed, unguessed, useRoundExport, useTrackReactions } from '../../../lib/roundTracks';
 import { nameOf, playbackHref, type Playback, type Player, type ServiceName } from '../../../lib/rounds';
-import { BodyText, Chip, ErrorNote, JCard, Screen, ServiceBadge, Sprocket, TapeButton, TapeInput, TrackRow } from '../../../lib/ui';
+import { BodyText, Chip, ErrorNote, JCard, Screen, ServiceBadge, Sprocket, HomeButton, TapeButton, TapeInput, TrackRow } from '../../../lib/ui';
 
 interface Track {
   submissionId: string;
@@ -142,7 +142,7 @@ export default function GuessRound() {
             </JCard>
           )}
         />
-        <TapeButton title="Back to home" onPress={() => router.replace('/home')} />
+        <HomeButton />
       </Screen>
     </ResourceGate>
   );
