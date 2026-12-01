@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BandcampAdapter } from '../bandcampAdapter.js';
+import { AlbumLinkError, BandcampAdapter } from '../bandcampAdapter.js';
 import { ServiceUnavailableError } from '../types.js';
 
 // Bandcamp's public oEmbed endpoint started answering HTTP 200 with
@@ -42,19 +42,18 @@ describe('BandcampAdapter.submit', () => {
     });
   });
 
-  it('reads an album page, whose id is an album rather than a track', async () => {
+  it('rejects a whole-album page', async () => {
     stubFetch(albumPage);
 
-    const result = await new BandcampAdapter().submit('https://tycho.bandcamp.com/album/awake');
+    await expect(new BandcampAdapter().submit('https://tycho.bandcamp.com/album/awake')).rejects.toBeInstanceOf(AlbumLinkError);
+  });
 
-    expect(result).toEqual({
-      externalId: 'album=2414419453',
-      title: 'Awake',
-      artist: 'Tycho',
-      service: 'bandcamp',
-      artId: 3370493783,
-      pageUrl: 'https://tycho.bandcamp.com/album/awake',
-    });
+  it('answers 400 with a hint for an album link, pasted or device-resolved', async () => {
+    stubFetch(albumPage);
+    const adapter = new BandcampAdapter();
+
+    expect(await adapter.resolveSubmission({ url: 'https://tycho.bandcamp.com/album/awake' } as never)).toMatchObject({ status: 400, error: expect.stringContaining('album') });
+    expect(await adapter.resolveSubmission({ externalId: 'album=5', title: 'Awake', artist: 'Tycho' } as never)).toMatchObject({ status: 400, error: expect.stringContaining('album') });
   });
 
   it('resolves an album URL with ?t=N to that track, not the album', async () => {
@@ -159,12 +158,10 @@ describe('BandcampAdapter.submit with embed code', () => {
     expect(fetch).toHaveBeenCalledWith('https://bandcamp.com/EmbeddedPlayer/track=2784557145', expect.anything());
   });
 
-  it('uses the album title and art for an album embed', async () => {
+  it('rejects an album embed', async () => {
     stubFetch(playerData({ artist: 'Tycho', album_title: 'Awake', album_art_id: 7, tracks: [{ title: 'Awake', art_id: 1 }] }));
 
-    const result = await new BandcampAdapter().submit('https://bandcamp.com/EmbeddedPlayer/album=5/size=large/');
-
-    expect(result).toMatchObject({ externalId: 'album=5', title: 'Awake', artist: 'Tycho', artId: 7 });
+    await expect(new BandcampAdapter().submit('https://bandcamp.com/EmbeddedPlayer/album=5/size=large/')).rejects.toBeInstanceOf(AlbumLinkError);
   });
 
   it('throws ServiceUnavailableError when the player page is challenged', async () => {

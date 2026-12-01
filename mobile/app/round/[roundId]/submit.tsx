@@ -203,7 +203,7 @@ export default function SubmitTrack() {
         </>
       ) : service === 'bandcamp' ? (
         <>
-          <TapeInput placeholder="Bandcamp track/album URL" value={url} onChangeText={setUrl} />
+          <TapeInput placeholder="Bandcamp track URL" value={url} onChangeText={setUrl} />
           {commentField}
           <TapeButton title={submitting ? 'Submitting…' : 'Submit'} onPress={() => submitTrack({ url })} disabled={submitting || !url.trim()} />
         </>

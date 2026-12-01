@@ -58,7 +58,7 @@ describe('service chips', () => {
     await render(<SubmitTrack />);
 
     expect(screen.getByPlaceholderText('Search for a track')).toBeTruthy();
-    expect(screen.queryByPlaceholderText('Bandcamp track/album URL')).toBeNull();
+    expect(screen.queryByPlaceholderText('Bandcamp track URL')).toBeNull();
   });
 });
 
@@ -129,7 +129,7 @@ describe('search and submit', () => {
 
     await fireEvent.press(screen.getByText('Paste a link from Bandcamp'));
     await fireEvent.changeText(
-      screen.getByPlaceholderText('Bandcamp track/album URL'),
+      screen.getByPlaceholderText('Bandcamp track URL'),
       'https://band.bandcamp.com/track/song',
     );
     await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
@@ -142,7 +142,7 @@ describe('search and submit', () => {
     await render(<SubmitTrack />);
 
     await fireEvent.press(screen.getByText('Paste a link from Bandcamp'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Bandcamp track/album URL'), 'https://band.example.org/x');
+    await fireEvent.changeText(screen.getByPlaceholderText('Bandcamp track URL'), 'https://band.example.org/x');
     await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
 
     await waitFor(() => expect(screen.getByText(/paste the embed code/)).toBeTruthy());
@@ -164,7 +164,7 @@ describe('search and submit', () => {
     await render(<SubmitTrack />);
 
     await fireEvent.press(screen.getByText('Paste a link from Bandcamp'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Bandcamp track/album URL'), 'https://band.bandcamp.com/track/song');
+    await fireEvent.changeText(screen.getByPlaceholderText('Bandcamp track URL'), 'https://band.bandcamp.com/track/song');
     await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
 
     await waitFor(() =>

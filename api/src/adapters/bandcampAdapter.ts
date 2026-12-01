@@ -45,6 +45,10 @@ interface TralbumData {
   trackinfo?: { track_id?: number; track_num?: number; title?: string }[];
 }
 
+/** A pasted link to a whole album: not a pickable track, so the player is told rather than shown "invalid". */
+export class AlbumLinkError extends Error {}
+const ALBUM_MESSAGE = 'That looks like a whole album. Open the track you want and paste its link instead.';
+
 const BANDCAMP_ID = /^(track|album)=(\d{1,20})$/;
 
 /**
@@ -77,6 +81,7 @@ export class BandcampAdapter implements MusicServiceAdapter {
         artist.length <= 300 &&
         (artId === undefined || artId === null || (Number.isSafeInteger(artId) && (artId as number) >= 0));
       if (!clientResolved) return { status: 400, error: 'url is required' };
+      if (externalId.startsWith('album=')) return { status: 400, error: ALBUM_MESSAGE };
       return {
         track: {
           externalId,
@@ -92,6 +97,7 @@ export class BandcampAdapter implements MusicServiceAdapter {
     try {
       track = await this.submit(url);
     } catch (err) {
+      if (err instanceof AlbumLinkError) return { status: 400, error: ALBUM_MESSAGE };
       if (err instanceof ServiceUnavailableError) return { status: 503, error: 'bandcamp unavailable' };
       throw err;
     }
@@ -175,7 +181,8 @@ export class BandcampAdapter implements MusicServiceAdapter {
       return { externalId: `track=${picked.track_id}`, title: picked.title, artist, service: this.service, artId, pageUrl: parsed.toString() };
     }
 
-    return { externalId: `${itemType}=${id}`, title, artist, service: this.service, artId, pageUrl: parsed.toString() };
+    if (itemType === 'album') throw new AlbumLinkError();
+    return { externalId: `track=${id}`, title, artist, service: this.service, artId, pageUrl: parsed.toString() };
   }
 
   private async submitEmbed(kind: string, id: string): Promise<TrackResult | null> {
@@ -198,6 +205,7 @@ export class BandcampAdapter implements MusicServiceAdapter {
     const encoded = html.match(PLAYER_DATA_PATTERN)?.[1];
     const data = encoded ? (safeParse(decodeHtmlEntities(encoded)) as EmbedData | null) : null;
     const isAlbum = kind === 'album';
+    if (isAlbum) throw new AlbumLinkError();
     const title = isAlbum ? data?.album_title : data?.tracks?.[0]?.title;
     const artId = isAlbum ? data?.album_art_id : data?.tracks?.[0]?.art_id;
     if (!data?.artist || !title) return null;

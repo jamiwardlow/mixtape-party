@@ -31,6 +31,11 @@ export async function resolveBandcampUrl(url: string): Promise<ResolvedBandcamp 
     if (typeof data?.id !== 'number' || !data.artist || !title || (data.item_type !== 'track' && data.item_type !== 'album')) {
       return null;
     }
+    // Album URL with ?t=N is one track; a bare album is sent as-is and the server rejects it with a hint.
+    const picked = data.item_type === 'album' ? data.trackinfo?.find((t: any) => t.track_num === Number(new URL(url).searchParams.get('t'))) : null;
+    if (picked?.track_id && picked.title) {
+      return { externalId: `track=${picked.track_id}`, title: picked.title, artist: data.artist, artId: typeof data.art_id === 'number' ? data.art_id : undefined, pageUrl: url };
+    }
     return {
       externalId: `${data.item_type}=${data.id}`,
       title,
