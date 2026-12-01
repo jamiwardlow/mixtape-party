@@ -323,7 +323,6 @@ describe('reactions and the fold', () => {
     stub();
     await render(<RoundResults />);
 
-    expect(screen.queryByPlaceholderText('Any emoji')).toBeNull();
     await fireEvent.press(await screen.findByLabelText('Add reaction'));
     await fireEvent.press(screen.getByLabelText('React 🎧'));
 
@@ -352,24 +351,6 @@ describe('reactions and the fold', () => {
     expect(await screen.findByText('🎧 1 ✓')).toBeTruthy();
     const loads = (fetch as jest.Mock).mock.calls.filter(([u]) => /\/results$/.test(String(u)));
     expect(loads).toHaveLength(1);
-  });
-
-  it('takes any typed emoji', async () => {
-    stub();
-    await render(<RoundResults />);
-
-    await fireEvent.press(await screen.findByLabelText('Add reaction'));
-    await fireEvent.press(screen.getByText('Any emoji'));
-    const input = screen.getByPlaceholderText('Any emoji');
-    await fireEvent.changeText(input, '🦄');
-    await fireEvent(input, 'submitEditing');
-
-    await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith(
-        expect.stringContaining('/submissions/s1/reactions'),
-        expect.objectContaining({ body: JSON.stringify({ emoji: '🦄' }) }),
-      ),
-    );
   });
 
   it('keeps replies folded until the toggle, and opens on its own for a focus link', async () => {

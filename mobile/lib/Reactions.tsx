@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { EmojiKeyboard } from 'rn-emoji-keyboard';
 import Svg, { Path } from 'react-native-svg';
 import { useApi } from './client';
 import { useTheme } from './theme';
-import { Chip, TapeInput, focusRing, type WebState } from './ui';
+import { Chip, focusRing, type WebState } from './ui';
 
 export interface Reaction {
   emoji: string;
@@ -15,18 +16,16 @@ const TRAY_EMOJI = ['❤️', '😂', '🔥', '👏', '🔊', '😭', '🤘', '�
 
 /**
  * Chips for the reactions that exist (tap to react or take yours back), then one dashed button that
- * opens a tray of common emoji plus "Any emoji", since the API takes any single one. Picking closes the tray.
+ * opens a drawer: our curated emoji on top, then the full system emoji picker (search, categories, recents).
+ * Picking closes the drawer.
  */
 export function Reactions({ reactions, onToggle }: { reactions: Reaction[]; onToggle: (emoji: string) => void }) {
   const t = useTheme();
+  const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
-  const [typing, setTyping] = useState(false);
-  const [custom, setCustom] = useState('');
   function pick(emoji: string) {
     onToggle(emoji);
     setOpen(false);
-    setTyping(false);
-    setCustom('');
   }
   return (
     <View style={{ gap: 6 }}>
@@ -55,27 +54,34 @@ export function Reactions({ reactions, onToggle }: { reactions: Reaction[]; onTo
           <Text style={{ color: t.ink, fontFamily: t.font.body, fontSize: 15 }}>☺+</Text>
         </Pressable>
       </View>
-      {open ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2, borderColor: t.ink, borderWidth: t.border, borderRadius: 16, padding: 6, backgroundColor: t.shell }}>
-          {TRAY_EMOJI.map((emoji) => (
-            <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={`React ${emoji}`} onPress={() => pick(emoji)} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 22 }}>{emoji}</Text>
-            </Pressable>
-          ))}
-          {typing ? (
-            <TapeInput
-              placeholder="Any emoji"
-              value={custom}
-              onChangeText={setCustom}
-              onSubmitEditing={() => (custom.trim() ? pick(custom.trim()) : setTyping(false))}
-              autoFocus
-              style={{ minWidth: 120 }}
-            />
-          ) : (
-            <Chip label="Any emoji" onPress={() => setTyping(true)} />
-          )}
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable accessibilityLabel="Close reactions" style={{ flex: 1, backgroundColor: 'rgba(26,16,51,0.45)' }} onPress={() => setOpen(false)} />
+        <View style={{ height: '65%', backgroundColor: t.shell, borderColor: t.ink, borderTopWidth: t.border, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {TRAY_EMOJI.map((emoji) => (
+              <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={`React ${emoji}`} onPress={() => pick(emoji)} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 22 }}>{emoji}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {/* The picker fixes its column count at mount, so a resized window needs a fresh one. */}
+          <EmojiKeyboard
+            key={width}
+            onEmojiSelected={(e) => pick(e.emoji)}
+            enableSearchBar
+            enableRecentlyUsed
+            categoryPosition="top"
+            theme={{
+              container: t.shell,
+              header: t.inkMuted,
+              knob: t.ink,
+              category: { icon: t.inkMuted, iconActive: t.accent, container: t.shellPressed, containerActive: t.shell },
+              search: { background: t.shellPressed, text: t.ink, placeholder: t.inkMuted, icon: t.inkMuted },
+            }}
+            styles={{ container: { flex: 1, width: '100%', backgroundColor: t.shell, shadowOpacity: 0 } }}
+          />
         </View>
-      ) : null}
+      </Modal>
     </View>
   );
 }
