@@ -36,6 +36,7 @@ export async function registerPushToken(authToken: string): Promise<void> {
 
 /** Sign-out: stop the previous account's pushes reaching a shared device. Best effort, like the session revoke. */
 export async function unregisterPushToken(authToken: string): Promise<void> {
+  void setBadge(0); // the next account on this device starts with a clean icon
   const token = registered;
   registered = null;
   if (!token) return;
@@ -47,4 +48,19 @@ export function useRegisterPushToken(authToken: string | null) {
   useEffect(() => {
     if (authToken) void registerPushToken(authToken);
   }, [authToken]);
+}
+
+/** iOS app-icon badge. Never throws: no badge permission or a simulator is not an error. */
+async function setBadge(count: number) {
+  if (Platform.OS !== 'ios') return;
+  try {
+    await Notifications.setBadgeCountAsync(count);
+  } catch {}
+}
+
+/** Badge = rounds waiting on you. Home refetches on focus, so it refreshes when you return from submitting or guessing. */
+export function useAppBadge(count: number) {
+  useEffect(() => {
+    void setBadge(count);
+  }, [count]);
 }

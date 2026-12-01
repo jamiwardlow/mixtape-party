@@ -380,6 +380,31 @@ describe('GET /leagues/mine', () => {
     expect(resultsRes.body.leagues[0].round.phase).toBe('results');
   });
 
+  it('flags needsAction while your track or your guesses are still owed (the iOS badge)', async () => {
+    const { app } = buildApp();
+    const mineOf = async (token: string) =>
+      (await request(app).get('/leagues/mine').set('Authorization', `Bearer ${token}`)).body.leagues[0].round.needsAction;
+    const host = await signUp(app, 'badge-host@example.com');
+    const created = await request(app)
+      .post('/leagues')
+      .set('Authorization', `Bearer ${host.token}`)
+      .send({ name: 'Badge League', seasonLength: 3, ...round1 });
+    const roundId = created.body.round.id as string;
+    const other = await signUp(app, 'badge-other@example.com');
+    await request(app).post(`/leagues/invite/${created.body.inviteCode}/join`).set('Authorization', `Bearer ${other.token}`);
+
+    expect(await mineOf(host.token)).toBe(true); // submitting, nothing in yet
+    await submitTrack(app, roundId, host);
+    expect(await mineOf(host.token)).toBe(false);
+
+    await submitTrack(app, roundId, other);
+    await closeSubmissionWindow(testDb.pool, roundId);
+    expect(await mineOf(host.token)).toBe(true); // guessing: one guess owed
+    const otherSubmission = (await testDb.pool.query('SELECT id FROM submissions WHERE account_id = $1', [other.accountId])).rows[0].id;
+    await guess(app, roundId, otherSubmission, host.token, other.accountId);
+    expect(await mineOf(host.token)).toBe(false);
+  });
+
   it('stays on round 1 while it is open, even though the whole season already exists', async () => {
     const { app } = buildApp();
     const host = await signUp(app, 'mine-host-round1@example.com');

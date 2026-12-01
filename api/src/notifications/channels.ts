@@ -28,12 +28,13 @@ export class ExpoWebPushChannel implements PushChannel {
   constructor(private readonly pool: Pick<Pool, 'query'>) {}
 
   async send(tokens: PushToken[], payload: NotificationPayload): Promise<void> {
-    const expoTokens = tokens.filter((t) => t.platform === 'expo').map((t) => t.token);
+    const expo = tokens.filter((t) => t.platform === 'expo');
+    const expoTokens = expo.map((t) => t.token);
     if (expoTokens.length === 0) return;
     const res = await fetch(EXPO_PUSH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(expoTokens.map((to) => ({ to, title: payload.title, body: payload.body, data: payload.data }))),
+      body: JSON.stringify(expo.map(({ token: to, badge }) => ({ to, title: payload.title, body: payload.body, data: payload.data, badge }))),
     });
     if (!res.ok) return;
     // Tickets come back in request order. An immediate DeviceNotRegistered needs no receipt.

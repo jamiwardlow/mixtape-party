@@ -1,5 +1,6 @@
 /** Fans one notification out to accounts: the in-app record, then push and email per their settings. Used by the sweep and comments. */
 import type { Pool } from 'pg';
+import { listLeagues } from '../routes/leagues.js';
 import type { EmailChannel, NotificationPayload, NotificationType, PushChannel, PushToken } from './types.js';
 
 export interface NotifierDeps {
@@ -38,13 +39,22 @@ export async function notifyAccounts(
   if (pushEnabledIds.length > 0) {
     sends.push(
       deps.pool
-        .query<{ platform: PushToken['platform']; token: string }>(
-          'SELECT platform, token FROM push_tokens WHERE account_id = ANY($1)',
+        .query<{ account_id: string; platform: PushToken['platform']; token: string }>(
+          'SELECT account_id, platform, token FROM push_tokens WHERE account_id = ANY($1)',
           [pushEnabledIds],
         )
-        .then((tokensResult) => {
+        .then(async (tokensResult) => {
           if (tokensResult.rows.length === 0) return;
-          return deps.pushChannel.send(tokensResult.rows, payload);
+          // The icon badge is the truth at send time, so every push resets it, not just reminders.
+          // ponytail: one listLeagues per recipient; batch into one query if sweeps grow large.
+          const badges = new Map<string, number>();
+          for (const id of new Set(tokensResult.rows.map((r) => r.account_id))) {
+            badges.set(id, (await listLeagues(deps.pool, id)).filter((l) => l.round?.needsAction).length);
+          }
+          return deps.pushChannel.send(
+            tokensResult.rows.map(({ account_id, platform, token }) => ({ platform, token, badge: badges.get(account_id) })),
+            payload,
+          );
         }),
     );
   }

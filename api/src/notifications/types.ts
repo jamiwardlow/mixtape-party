@@ -17,6 +17,8 @@ export interface NotificationPayload {
 export interface PushToken {
   platform: 'expo' | 'web';
   token: string;
+  /** iOS app-icon badge to set with this push: the account's rounds waiting on them. */
+  badge?: number;
 }
 
 /** Delivers a notification to every device an account has registered (Seam: notification channel). */

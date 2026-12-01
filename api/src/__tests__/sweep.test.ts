@@ -285,7 +285,7 @@ describe('runNotificationSweep', () => {
 
     const results = (sent: Array<{ payload: { title: string } }>) => sent.filter((s) => s.payload.title.includes('results'));
     expect(results(deps.pushChannel.sent)).toHaveLength(1);
-    expect(results(deps.pushChannel.sent)[0]).toMatchObject({ tokens: [{ platform: 'expo', token: 'tok-1' }] });
+    expect(results(deps.pushChannel.sent)[0]).toMatchObject({ tokens: [{ platform: 'expo', token: 'tok-1', badge: 0 }] }); // results are in: nothing left waiting on them
     expect(results(deps.emailChannel.sent)).toHaveLength(1);
   });
 

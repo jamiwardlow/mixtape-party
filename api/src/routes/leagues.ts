@@ -14,7 +14,7 @@ import {
 import { CURRENT_ROUND_CLAUSE, isSeasonConcluded, roundPhase, roundSql } from '../roundTimeline.js';
 import { checkDeadlineOrder, deleteRound, editRound, insertSeason, planSeason, type Refusal, type RoundRow } from '../seasonSchedule.js';
 import { asPlayer, describeRound, emptyRoundActivity, rosterFor, type RoundActivity } from '../visibility.js';
-import { correctGuessCounts, scoreboard } from '../scoring.js';
+import { correctGuessCounts, owesGuessesSql, scoreboard } from '../scoring.js';
 
 export type LeaguesDeps = AccountsDeps & AdapterRegistry;
 
@@ -28,6 +28,7 @@ function summarizeRound(
     submission_deadline: string | null;
     guessing_deadline: string | null;
     submitted: boolean;
+    owes_guesses: boolean;
   },
   now: Date,
 ) {
@@ -41,6 +42,8 @@ function summarizeRound(
     theme: row.theme,
     phase,
     submitted: row.submitted,
+    // Drives the iOS app badge: your track is missing while submitting, or guesses are owed while guessing.
+    needsAction: (phase === 'submission' && !row.submitted) || (phase === 'guessing' && row.owes_guesses),
   };
 }
 
@@ -142,10 +145,12 @@ export async function listLeagues(pool: Pool, accountId: string) {
     submission_deadline: string | null;
     guessing_deadline: string | null;
     submitted: boolean;
+    owes_guesses: boolean;
   }>(
     `SELECT l.id AS league_id, l.name AS league_name, l.season_length, lm.joined_at,
             r.id AS round_id, r.round_number, r.theme, r.submission_opens_at, r.submission_deadline, r.guessing_deadline,
-            EXISTS (SELECT 1 FROM submissions s WHERE s.round_id = r.id AND s.account_id = $1) AS submitted
+            EXISTS (SELECT 1 FROM submissions s WHERE s.round_id = r.id AND s.account_id = $1) AS submitted,
+            COALESCE(${owesGuessesSql('r.id', '$1')}, false) AS owes_guesses
      FROM leagues l
      JOIN league_members lm ON lm.league_id = l.id AND lm.account_id = $1
      LEFT JOIN LATERAL (

@@ -20,6 +20,7 @@ import {
   type WebState,
 } from "../lib/ui";
 import { useTheme } from "../lib/theme";
+import { useAppBadge } from "../lib/pushToken";
 
 interface RoundSummary {
   id: string;
@@ -29,6 +30,8 @@ interface RoundSummary {
   phase: RoundPhase;
   /** False while the league is too small to guess in, even though the clock says guessing. */
   submitted: boolean;
+  /** Your track is missing, or guesses are owed. */
+  needsAction: boolean;
 }
 
 interface LeagueSummary {
@@ -49,6 +52,7 @@ export default function Home() {
   // offline banner explains.
   const { data, reload: loadLeagues } = useResource<{ leagues: LeagueSummary[] }>("/leagues/mine", "");
   const leagues = data?.leagues ?? [];
+  useAppBadge(leagues.filter((l) => l.round?.needsAction).length);
   // Magic-link and social signups never see a name field, so ask once here. Skip is remembered.
   const [name, setName] = useState("");
   const [nameSkipped, setNameSkipped] = useState(true);
