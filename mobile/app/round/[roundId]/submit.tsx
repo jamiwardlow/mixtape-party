@@ -6,25 +6,29 @@ import { resolveBandcampUrl } from '../../../lib/bandcamp';
 import { useApi } from '../../../lib/client';
 import { useSession } from '../../../lib/session';
 import { useTheme } from '../../../lib/theme';
-import { playbackHref, type MySubmission, type Playback, type RoundOverview, type ServiceName } from '../../../lib/rounds';
-import { BodyText, Chip, ErrorNote, JCard, Label, ReelSpinner, Screen, ServiceBadge, Sprocket, TapeButton, TapeInput, TrackRow } from '../../../lib/ui';
-
-// Every service is offered to every player: searching a catalog needs no per-user credential.
-const SERVICES: ServiceName[] = ['youtube_music', 'bandcamp'];
-const BUTTON_LABEL: Record<ServiceName, string> = {
-  youtube_music: 'Search YouTube Music',
-  bandcamp: 'Paste a link from Bandcamp',
-};
+import { playbackHref, type MySubmission, type Playback, type RoundOverview } from '../../../lib/rounds';
+import { BodyText, ErrorNote, JCard, Label, ReelSpinner, Screen, ServiceBadge, Sprocket, TapeButton, TapeInput, TrackRow } from '../../../lib/ui';
 
 interface TrackResult {
   externalId: string;
+  service: string;
   title: string;
   artist: string;
   isrc?: string;
+  durationMs?: number;
   thumbnailUrl?: string | null;
   playback: Playback;
 }
 
+// "Dreams (Live 1977)" -> "live": the one word that tells two same-titled versions apart.
+const VERSION = /[(\[]\s*(live|remaster(?:ed)?|acoustic|remix|demo|instrumental|radio edit|extended|deluxe)\b/i;
+function detail(r: TrackResult) {
+  const mins = r.durationMs ? `${Math.floor(r.durationMs / 60000)}:${String(Math.floor(r.durationMs / 1000) % 60).padStart(2, '0')}` : null;
+  const version = r.title.match(VERSION)?.[1].toLowerCase();
+  return [r.artist, mins, version].filter(Boolean).join(' · ');
+}
+
+const isLink = (q: string) => /^https?:\/\//i.test(q.trim());
 
 export default function SubmitTrack() {
   const { roundId, edit } = useLocalSearchParams<{ roundId: string; edit?: string }>();
@@ -33,18 +37,12 @@ export default function SubmitTrack() {
   const t = useTheme();
   // "Change" on the Your pick card brings the search back.
   const [changing, setChanging] = useState(false);
-  const [service, setServiceRaw] = useState<ServiceName | null>('youtube_music');
-  function setService(s: ServiceName) {
-    setServiceRaw(s);
-    setQuery('');
-    setResults([]);
-    setError(null);
-  }
   const [query, setQuery] = useState('');
-  const [url, setUrl] = useState('');
+  const [degraded, setDegraded] = useState(false);
   const [comment, setComment] = useState('');
   const [results, setResults] = useState<TrackResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -86,15 +84,33 @@ export default function SubmitTrack() {
     results.map((r) => ({ submissionId: r.externalId, playback: r.playback })),
   );
 
-  async function search() {
-    if (!service || service === 'bandcamp' || !query.trim()) return;
-    setSearching(true);
-    setError(null);
-    const res = await api<{ results: TrackResult[] }>(`/search?q=${encodeURIComponent(query)}&service=${service}`);
-    setSearching(false);
-    if (res.ok) setResults(res.data.results);
-    else setError('Search unavailable right now');
-  }
+  // One box: type and it searches; paste a link and it offers that link instead.
+  useEffect(() => {
+    const q = query.trim();
+    if (!q || isLink(q)) {
+      setResults([]);
+      setSearched(false);
+      setDegraded(false);
+      return;
+    }
+    let stale = false;
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      setError(null);
+      const res = await api<{ results: TrackResult[]; degraded?: boolean }>(`/search?q=${encodeURIComponent(q)}`);
+      if (stale) return;
+      setSearching(false);
+      setSearched(true);
+      setResults(res.ok ? res.data.results : []);
+      setDegraded(res.ok && !!res.data.degraded);
+      if (!res.ok) setError('Search unavailable right now');
+    }, 350);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
 
   async function saveComment() {
     setSubmitting(true);
@@ -106,8 +122,7 @@ export default function SubmitTrack() {
     else setError(res.error);
   }
 
-  async function submitTrack(body: Record<string, unknown>) {
-    if (!service) return;
+  async function submitTrack(service: string, body: Record<string, unknown>) {
     setSubmitting(true);
     setError(null);
     try {
@@ -131,6 +146,7 @@ export default function SubmitTrack() {
       setSubmitted(true);
       setChanging(false);
       setResults([]);
+      setQuery('');
       setCommentSaved(false);
       await loadCurrent();
     } finally {
@@ -190,56 +206,41 @@ export default function SubmitTrack() {
       {(!current || changing) && (
         <>
       {changing && <TapeButton title="Keep my pick" onPress={() => setChanging(false)} variant="secondary" />}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {SERVICES.map((s) => (
-          <Chip key={s} label={BUTTON_LABEL[s] ?? s} selected={s === service} onPress={() => setService(s)} />
-        ))}
-      </View>
-      <Sprocket />
-      {!service ? (
-        <>
-          <BodyText>Pick a service to submit from.</BodyText>
-          {commentField}
-        </>
-      ) : service === 'bandcamp' ? (
-        <>
-          <TapeInput placeholder="Bandcamp track URL" value={url} onChangeText={setUrl} />
-          {commentField}
-          <TapeButton title={submitting ? 'Submitting…' : 'Submit'} onPress={() => submitTrack({ url })} disabled={submitting || !url.trim()} />
-        </>
-      ) : (
-        <>
-          <TapeInput placeholder="Search for a track" value={query} onChangeText={setQuery} />
-          <TapeButton title={searching ? 'Searching…' : 'Search'} onPress={search} disabled={searching || !query.trim()} variant="secondary" />
-          {commentField}
-          {searching && <ReelSpinner />}
-          {results.map((item, i) => (
-            <Fragment key={item.externalId}>
-              {i > 0 && <Sprocket />}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
-                <TrackRow
-                  testID="result-text"
-                  thumbnailUrl={item.thumbnailUrl}
-                  title={item.title}
-                  artist={item.artist}
-                  href={playbackHref(item.playback)}
-                  playing={resultPreview.playingId === item.externalId}
-                  onPlay={() => resultPreview.toggle(item.externalId)}
-                  stacked
-                  style={{ minWidth: 0 }}
-                />
-                <View style={{ flexShrink: 0 }}>
-                  <TapeButton
-                    title={submitting ? '…' : 'Submit'}
-                    disabled={submitting}
-                    onPress={() => submitTrack({ externalId: item.externalId, title: item.title, artist: item.artist, isrc: item.isrc })}
-                  />
-                </View>
-              </View>
-            </Fragment>
-          ))}
-        </>
+      <TapeInput placeholder="Song or link" value={query} onChangeText={setQuery} />
+      {commentField}
+      {searching && <ReelSpinner />}
+      {isLink(query) && (
+        <TapeButton title={submitting ? 'Submitting…' : 'Submit this link'} onPress={() => submitTrack('bandcamp', { url: query.trim() })} disabled={submitting} />
       )}
+      {results.map((item, i) => (
+        <Fragment key={item.externalId}>
+          {i > 0 && <Sprocket />}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
+            <TrackRow
+              testID="result-text"
+              thumbnailUrl={item.thumbnailUrl}
+              title={item.title}
+              artist={detail(item)}
+              href={playbackHref(item.playback)}
+              playing={resultPreview.playingId === item.externalId}
+              onPlay={() => resultPreview.toggle(item.externalId)}
+              stacked
+              style={{ minWidth: 0 }}
+            />
+            <View style={{ flexShrink: 0 }}>
+              <TapeButton
+                title={submitting ? '…' : 'Submit'}
+                disabled={submitting}
+                onPress={() => submitTrack(item.service, { externalId: item.externalId, title: item.title, artist: item.artist, isrc: item.isrc })}
+              />
+            </View>
+          </View>
+        </Fragment>
+      ))}
+      {searched && !searching && results.length === 0 && !error && (
+        <BodyText>Nothing found. Paste a link from Bandcamp or YouTube Music instead.</BodyText>
+      )}
+      {degraded && results.length > 0 && <BodyText style={{ opacity: 0.6, fontSize: 12 }}>Some results may be missing.</BodyText>}
         </>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}

@@ -20,7 +20,7 @@ function ok(body: unknown) {
 }
 
 const searchResults = {
-  results: [{ externalId: 'vid-1', title: 'Feeling Good', artist: 'Nina Simone', playback: { service: 'youtube_music', deepLink: 'https://music.youtube.com/watch?v=vid-1' } }],
+  results: [{ externalId: 'vid-1', service: 'youtube_music', durationMs: 174000, title: 'Feeling Good (Live 1965)', artist: 'Nina Simone', playback: { service: 'youtube_music', deepLink: 'https://music.youtube.com/watch?v=vid-1' } }],
 };
 
 beforeEach(() => {
@@ -42,49 +42,32 @@ function lastPost() {
   return JSON.parse(posts[posts.length - 1][1].body);
 }
 
-// The chip row used to be built from the player's linked services, which are always none -- so
-// the search branch below this never rendered and only Bandcamp was ever offered.
-describe('service chips', () => {
-  it('offers both services without asking what the player has linked', async () => {
+describe('the box', () => {
+  it('is one field with no service chips, searching nothing until you type', async () => {
     await render(<SubmitTrack />);
 
-    expect(screen.getByText('Search YouTube Music')).toBeTruthy();
-    expect(screen.getByText('Paste a link from Bandcamp')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Song or link')).toBeTruthy();
+    expect(screen.queryByText('Search YouTube Music')).toBeNull();
     expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('/search'), expect.anything());
-  });
-
-  // Both services stay offered; YouTube Music's search just opens first.
-  it('opens the YouTube Music search at mount', async () => {
-    await render(<SubmitTrack />);
-
-    expect(screen.getByPlaceholderText('Search for a track')).toBeTruthy();
-    expect(screen.queryByPlaceholderText('Bandcamp track URL')).toBeNull();
   });
 });
 
 describe('search and submit', () => {
-  it('searches the chosen service and lists what comes back', async () => {
+  it('searches as you type and lists title, artist, duration and version', async () => {
     await render(<SubmitTrack />);
 
-    await fireEvent.press(screen.getByText('Search YouTube Music'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Search for a track'), 'nina simone');
-    await fireEvent.press(screen.getByText('Search'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina simone');
 
-    expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/search?q=nina%20simone&service=youtube_music'),
-      expect.anything(),
-    );
-    await waitFor(() => expect(screen.getByText('Feeling Good')).toBeTruthy());
-    expect(screen.getByText('Nina Simone')).toBeTruthy();
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/search?q=nina%20simone'), expect.anything()));
+    await waitFor(() => expect(screen.getByText('Feeling Good (Live 1965)')).toBeTruthy());
+    expect(screen.getByText('Nina Simone · 2:54 · live')).toBeTruthy();
   });
 
-  it('submits a search result under the service it came from', async () => {
+  it('submits a search result under the service it came from (Apple fallback rows look the same)', async () => {
     await render(<SubmitTrack />);
 
-    await fireEvent.press(screen.getByText('Search YouTube Music'));
     await fireEvent.changeText(screen.getByPlaceholderText(/Add a comment/), 'my fave');
-    await fireEvent.changeText(screen.getByPlaceholderText('Search for a track'), 'nina simone');
-    await fireEvent.press(screen.getByText('Search'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina simone');
     await waitFor(() => expect(screen.getAllByText('Submit').at(-1)!).toBeTruthy());
     await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
 
@@ -92,7 +75,7 @@ describe('search and submit', () => {
       service: 'youtube_music',
       comment: 'my fave',
       externalId: 'vid-1',
-      title: 'Feeling Good',
+      title: 'Feeling Good (Live 1965)',
       artist: 'Nina Simone',
     });
   });
@@ -100,9 +83,7 @@ describe('search and submit', () => {
   it('stays on the screen after submitting and shows the new track as current', async () => {
     await render(<SubmitTrack />);
 
-    await fireEvent.press(screen.getByText('Search YouTube Music'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Search for a track'), 'nina simone');
-    await fireEvent.press(screen.getByText('Search'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina simone');
     await waitFor(() => expect(screen.getAllByText('Submit').at(-1)!).toBeTruthy());
     await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
 
@@ -117,22 +98,19 @@ describe('search and submit', () => {
     (fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ error: 'search unavailable' }), { status: 503 }));
     await render(<SubmitTrack />);
 
-    await fireEvent.press(screen.getByText('Search YouTube Music'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Search for a track'), 'nina simone');
-    await fireEvent.press(screen.getByText('Search'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina simone');
 
     await waitFor(() => expect(screen.getByText('Search unavailable right now')).toBeTruthy());
   });
 
-  it('still takes a pasted Bandcamp URL', async () => {
+  it('takes a pasted Bandcamp URL in the same box', async () => {
     await render(<SubmitTrack />);
 
-    await fireEvent.press(screen.getByText('Paste a link from Bandcamp'));
     await fireEvent.changeText(
-      screen.getByPlaceholderText('Bandcamp track URL'),
+      screen.getByPlaceholderText('Song or link'),
       'https://band.bandcamp.com/track/song',
     );
-    await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
+    await fireEvent.press(screen.getByText('Submit this link'));
 
     expect(lastPost()).toEqual({ service: 'bandcamp', comment: '', url: 'https://band.bandcamp.com/track/song' });
   });
@@ -141,9 +119,8 @@ describe('search and submit', () => {
     globalThis.fetch = jest.fn(async () => new Response('{"error":"bandcamp unavailable"}', { status: 503 })) as unknown as typeof fetch;
     await render(<SubmitTrack />);
 
-    await fireEvent.press(screen.getByText('Paste a link from Bandcamp'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Bandcamp track URL'), 'https://band.example.org/x');
-    await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'https://band.example.org/x');
+    await fireEvent.press(screen.getByText('Submit this link'));
 
     await waitFor(() => expect(screen.getByText(/paste the embed code/)).toBeTruthy());
   });
@@ -163,9 +140,8 @@ describe('search and submit', () => {
     }) as unknown as typeof fetch;
     await render(<SubmitTrack />);
 
-    await fireEvent.press(screen.getByText('Paste a link from Bandcamp'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Bandcamp track URL'), 'https://band.bandcamp.com/track/song');
-    await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'https://band.bandcamp.com/track/song');
+    await fireEvent.press(screen.getByText('Submit this link'));
 
     await waitFor(() =>
       expect(lastPost()).toEqual({ service: 'bandcamp', comment: '', externalId: 'track=7', title: 'Song', artist: 'Band & Co', artId: 9, pageUrl: 'https://band.bandcamp.com/track/song' }),
@@ -177,12 +153,10 @@ describe('result rows', () => {
   // iPhone Safari pushed Submit off-screen: a flex child won't shrink below its longest word without minWidth: 0.
   it('lets a long title shrink and keeps Submit on screen', async () => {
     const long = 'Everything In Its Right Place — Radiohead (Remastered 2009) [Official Video]' + 'x'.repeat(80);
-    (fetch as jest.Mock).mockImplementation(async (url: string) => String(url).includes('/overview') ? ok({ round: { you: {} } }) : ok({ results: [{ externalId: 'v', title: long, artist: 'Radiohead', playback: { service: 'youtube_music', deepLink: 'https://music.youtube.com/watch?v=v' } }] }));
+    (fetch as jest.Mock).mockImplementation(async (url: string) => String(url).includes('/overview') ? ok({ round: { you: {} } }) : ok({ results: [{ externalId: 'v', service: 'youtube_music', title: long, artist: 'Radiohead', playback: { service: 'youtube_music', deepLink: 'https://music.youtube.com/watch?v=v' } }] }));
     await render(<SubmitTrack />);
 
-    await fireEvent.press(screen.getByText('Search YouTube Music'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Search for a track'), 'radiohead');
-    await fireEvent.press(screen.getByText('Search'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'radiohead');
 
     await waitFor(() => expect(screen.getByTestId('result-text')).toBeTruthy());
     expect(StyleSheet.flatten(screen.getByTestId('result-text').props.style)).toMatchObject({ flex: 1, minWidth: 0 });
@@ -191,17 +165,36 @@ describe('result rows', () => {
   });
 });
 
+describe('empty and degraded states', () => {
+  const searchBody = (body: unknown) =>
+    ((fetch as jest.Mock).mockImplementation(async (url: string) =>
+      String(url).includes('/overview') ? ok({ round: { you: {} } }) : ok(body),
+    ));
+
+  it('points at pasting a link when nothing is found', async () => {
+    await render(<SubmitTrack />);
+    searchBody({ results: [] });
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'dreemz xx');
+    await waitFor(() => expect(screen.getByText(/Paste a link/)).toBeTruthy());
+  });
+
+  it('footnotes a service that was down', async () => {
+    await render(<SubmitTrack />);
+    searchBody({ ...searchResults, degraded: true });
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina');
+    await waitFor(() => expect(screen.getByText('Some results may be missing.')).toBeTruthy());
+  });
+});
+
 describe('Your pick', () => {
   it('Change brings the search back and a new submit posts again', async () => {
     mockParams = { roundId: 'round-1', edit: '1' };
     await render(<SubmitTrack />);
     await waitFor(() => expect(screen.getByText('Your pick')).toBeTruthy());
-    expect(screen.queryByPlaceholderText('Search for a track')).toBeNull();
+    expect(screen.queryByPlaceholderText('Song or link')).toBeNull();
 
     await fireEvent.press(screen.getByText('Change'));
-    await fireEvent.press(screen.getByText('Search YouTube Music'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Search for a track'), 'nina');
-    await fireEvent.press(screen.getByText('Search'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina');
     await waitFor(() => expect(screen.getAllByText('Submit').at(-1)!).toBeTruthy());
     await fireEvent.press(screen.getAllByText('Submit').at(-1)!);
 
@@ -219,7 +212,7 @@ describe('Your pick, backing out', () => {
     await fireEvent.press(screen.getByText('Keep my pick'));
 
     expect(screen.getByText('Your pick')).toBeTruthy();
-    expect(screen.queryByPlaceholderText('Search for a track')).toBeNull();
+    expect(screen.queryByPlaceholderText('Song or link')).toBeNull();
   });
 });
 

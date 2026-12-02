@@ -34,6 +34,7 @@ export function createSubmissionsRouter(deps: SubmissionsDeps): Router {
         return;
       }
       res.json({
+        ...(outcome.degraded && { degraded: true }),
         results: await Promise.all(
           outcome.results.map(async (r) => {
             const a = serviceFor(deps, r.service);

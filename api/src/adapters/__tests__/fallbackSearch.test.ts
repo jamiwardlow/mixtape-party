@@ -36,7 +36,7 @@ describe('searchWithFallback', () => {
 
   it('falls back to Apple when YouTube Music is down', async () => {
     const out = await searchWithFallback(fake('youtube_music', down('youtube_music')).adapter, fake('apple_music', [track('apple_music')]).adapter, 'q');
-    expect(out).toEqual({ results: [track('apple_music')], noAudio: true });
+    expect(out).toEqual({ results: [track('apple_music')], noAudio: true, degraded: true });
   });
 
   it('reports unavailable when both are down', async () => {
