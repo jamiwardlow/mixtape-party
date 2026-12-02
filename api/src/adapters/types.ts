@@ -4,6 +4,8 @@ export interface TrackRef {
   isrc?: string;
   title: string;
   artist: string;
+  /** Known only where the catalog reports it (YouTube Music search rows); guards cross-service matching. */
+  durationMs?: number;
 }
 
 export interface TrackResult extends TrackRef {

@@ -1,4 +1,4 @@
-import { findDeezerPreview } from './deezerPreview.js';
+import { findDeezerPreview, normalize } from './deezerPreview.js';
 import {
   ServiceUnavailableError,
   type MusicServiceAdapter,
@@ -43,6 +43,48 @@ interface SearchResponseShape {
       }>;
     };
   };
+}
+
+/**
+ * A title reduced to what identifies the recording: featured artists and remaster tags go (the catalogs
+ * disagree on where they sit), every other version tag (Live, Radio Edit, 2019 Mix, …) stays (#203).
+ */
+function titleKey(title: string): string {
+  return normalize(
+    title
+      .replace(/\s*[([]\s*(?:feat\.?|ft\.|featuring|with)\s[^)\]]*[)\]]/gi, '')
+      .replace(/\s+-\s*(?:feat\.?|ft\.|featuring)\s[^)\]]*/gi, '')
+      .replace(/\s+(?:feat\.|ft\.|featuring)\s.*$/i, '')
+      // Only a tag that is nothing but a remaster: "(Live / Remastered 2011)" keeps its Live.
+      .replace(/\s*[([]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:version|\d{4}))?\s*[)\]]/gi, '')
+      .replace(/\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:version|\d{4}))?\s*$/i, ''),
+  );
+}
+
+/** First credited artist: "Daft Punk, Pharrell Williams & Nile Rodgers" → "daftpunk". */
+const primaryArtistKey = (artist: string) => normalize(artist.split(/,|&|\s(?:feat\.?|ft\.|featuring)\s/i)[0]);
+
+/**
+ * Whether `hit` is the same recording as `track`: title (sans feat./remaster) and primary artist agree,
+ * and so does the duration within 2 s. All-non-Latin names normalize to '' and never match.
+ * ponytail: duration is skipped when either side lacks one (stored submissions don't carry it yet).
+ */
+function isSameRecording(track: TrackRef, hit: TrackResult): boolean {
+  const title = titleKey(track.title);
+  return (
+    title !== '' &&
+    title === titleKey(hit.title) &&
+    primaryArtistKey(track.artist) === primaryArtistKey(hit.artist) &&
+    (track.durationMs === undefined ||
+      hit.durationMs === undefined ||
+      Math.abs(track.durationMs - hit.durationMs) <= 2000)
+  );
+}
+
+/** "6:47" or "1:02:03" → milliseconds; anything else (an album name, a view count) → undefined. */
+function parseDuration(text: string | undefined): number | undefined {
+  if (!text || !/^\d+(?::\d{2})+$/.test(text)) return undefined;
+  return text.split(':').reduce((total, part) => total * 60 + Number(part), 0) * 1000;
 }
 
 /**
@@ -108,17 +150,27 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
       .filter((renderer): renderer is MusicResponsiveListItemRenderer & { playlistItemData: { videoId: string } } =>
         Boolean(renderer.playlistItemData?.videoId),
       )
-      .map((renderer) => ({
-        externalId: renderer.playlistItemData.videoId,
-        title: renderer.flexColumns[0]?.musicResponsiveListItemFlexColumnRenderer.text.runs[0]?.text ?? '',
-        artist: renderer.flexColumns[1]?.musicResponsiveListItemFlexColumnRenderer.text.runs[0]?.text ?? '',
-        service: this.service,
-      }));
+      .map((renderer) => {
+        // "artist • album • m:ss", each segment its own run; the duration is the last one.
+        const details = renderer.flexColumns[1]?.musicResponsiveListItemFlexColumnRenderer.text.runs ?? [];
+        const durationMs = parseDuration(details.at(-1)?.text);
+        return {
+          externalId: renderer.playlistItemData.videoId,
+          title: renderer.flexColumns[0]?.musicResponsiveListItemFlexColumnRenderer.text.runs[0]?.text ?? '',
+          artist: details[0]?.text ?? '',
+          ...(durationMs !== undefined && { durationMs }),
+          service: this.service,
+        };
+      });
   }
 
+  /**
+   * The first search hit that is verifiably the same recording, else null. Searches by title and
+   * artist, not ISRC: YTM never echoes an ISRC, and a search by one returns fuzzy, unrelated rows (#203).
+   */
   async match(track: TrackRef): Promise<TrackResult | null> {
-    const results = await this.search(track.isrc ?? `${track.title} ${track.artist}`);
-    return results[0] ?? null;
+    const results = await this.search(`${track.title} ${track.artist}`);
+    return results.find((hit) => isSameRecording(track, hit)) ?? null;
   }
 
   /** A video id is 11 url-safe base64 characters; anything else (e.g. the fake demo-league picks) makes browse/edit_playlist 400 the whole batch. */
@@ -150,7 +202,12 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
     }
     const track = { externalId, title, artist, isrc: isrc ?? undefined, service: this.service };
     try {
-      if (!(await this.match(track))) return { status: 400, error: 'track not found in catalog' };
+      // The pick came from this catalog's own search, so finding its id again confirms it; the
+      // cross-service rule in match would reject e.g. non-Latin titles.
+      const results = await this.search(`${title} ${artist}`);
+      if (!results.some((hit) => hit.externalId === externalId || isSameRecording(track, hit))) {
+        return { status: 400, error: 'track not found in catalog' };
+      }
     } catch (err) {
       if (err instanceof ServiceUnavailableError) return { status: 503, error: 'search unavailable' };
       throw err;

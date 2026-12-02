@@ -7,7 +7,7 @@ interface DeezerTrack {
   artist?: { name?: string };
 }
 
-const normalize = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+export const normalize = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 
 /**
  * Finds a 30s preview mp3 on Deezer (no auth) for a track by title and artist. A search by name can
