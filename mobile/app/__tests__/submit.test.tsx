@@ -124,6 +124,16 @@ describe('search and submit', () => {
     expect(lastPost()).toEqual({ service: 'youtube_music', comment: '', url: 'https://music.youtube.com/watch?v=BNMKGYiJpvg' });
   });
 
+  it('lands a pasted YouTube Music link on the same Your pick card as a tapped result', async () => {
+    await render(<SubmitTrack />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'https://music.youtube.com/watch?v=BNMKGYiJpvg');
+    await fireEvent.press(screen.getByText('Submit this link'));
+
+    await waitFor(() => expect(screen.getByTestId('current-track')).toBeTruthy());
+    expect(screen.getByText('Your pick')).toBeTruthy();
+  });
+
   it.each(['https://music.apple.com/us/song/feeling-good/123', 'http://'])('refuses %s with a hint instead of a submit button', async (link) => {
     await render(<SubmitTrack />);
 
