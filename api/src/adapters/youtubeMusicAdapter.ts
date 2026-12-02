@@ -168,9 +168,12 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
    * The first search hit that is verifiably the same recording, else null. Searches by title and
    * artist, not ISRC: YTM never echoes an ISRC, and a search by one returns fuzzy, unrelated rows (#203).
    */
-  async match(track: TrackRef): Promise<TrackResult | null> {
+  async match(track: TrackRef | TrackResult): Promise<TrackResult | null> {
     const results = await this.search(`${track.title} ${track.artist}`);
-    return results.find((hit) => isSameRecording(track, hit)) ?? null;
+    // A track already on this service (a submit verifying its own pick) is confirmed by finding its
+    // id again, which also covers titles the rule can't compare, such as non-Latin ones.
+    const sameId = (hit: TrackResult) => 'externalId' in track && track.service === this.service && hit.externalId === track.externalId;
+    return results.find((hit) => sameId(hit) || isSameRecording(track, hit)) ?? null;
   }
 
   /** A video id is 11 url-safe base64 characters; anything else (e.g. the fake demo-league picks) makes browse/edit_playlist 400 the whole batch. */
@@ -202,12 +205,7 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
     }
     const track = { externalId, title, artist, isrc: isrc ?? undefined, service: this.service };
     try {
-      // The pick came from this catalog's own search, so finding its id again confirms it; the
-      // cross-service rule in match would reject e.g. non-Latin titles.
-      const results = await this.search(`${title} ${artist}`);
-      if (!results.some((hit) => hit.externalId === externalId || isSameRecording(track, hit))) {
-        return { status: 400, error: 'track not found in catalog' };
-      }
+      if (!(await this.match(track))) return { status: 400, error: 'track not found in catalog' };
     } catch (err) {
       if (err instanceof ServiceUnavailableError) return { status: 503, error: 'search unavailable' };
       throw err;
