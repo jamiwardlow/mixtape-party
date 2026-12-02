@@ -12,5 +12,15 @@ done
 [ -n "$pushing_content" ] || exit 0
 
 cd "$(git rev-parse --show-toplevel)"
+
+# The suites run against the working tree, so it must match what is being pushed (#250).
+# ponytail: only checks the tree equals HEAD; pushing a sha other than HEAD would need a worktree per sha.
+# Untracked files are not checked either (#250 scopes it to tracked files).
+if ! git diff --quiet HEAD -- api mobile; then
+  echo "pre-push: uncommitted changes under api/ or mobile/ — the tests would not test what you push." >&2
+  echo "pre-push: commit or stash them first." >&2
+  exit 1
+fi
+
 (cd api && npm run typecheck && npm test)
 (cd mobile && npm run typecheck && npm test)

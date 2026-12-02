@@ -50,7 +50,8 @@ change that could lock the owner out of the app.
 ### The gate
 
 `.githooks/pre-push` runs typecheck + unit tests in both `api` and `mobile` on every content
-push; delete-only pushes skip it. This hook is the *only* thing standing between a bad commit and
+push; delete-only pushes skip it. It refuses to push while tracked files under `api/` or `mobile/`
+differ from `HEAD`, since the suites run against the working tree, not the pushed commits. This hook is the *only* thing standing between a bad commit and
 production — treat a red hook as a blocked deploy, not a nuisance.
 
 `core.hooksPath` is local git config that no fresh clone inherits, so `api`'s `prepare` script
