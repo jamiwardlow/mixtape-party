@@ -96,15 +96,9 @@ describe('migrate', () => {
       ).rejects.toThrow(/violates check constraint/);
     });
 
-    it('drops service_links along with apple_music (0004)', async () => {
+    it('drops service_links (0004)', async () => {
       const { rows } = await db.pool.query("SELECT to_regclass('service_links') AS t");
       expect(rows[0].t).toBeNull();
-      await expect(
-        db.pool.query(
-          "INSERT INTO submissions (round_id, account_id, service, external_id, title, artist) VALUES ($1, $2, 'apple_music', 'x', 'x', 'x')",
-          [roundId, accountId],
-        ),
-      ).rejects.toThrow(/violates check constraint/);
     });
 
     it('is safe to run again', async () => {

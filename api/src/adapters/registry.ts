@@ -3,9 +3,10 @@ import type { MusicServiceAdapter, PlaybackLaunchHandle, PlaylistService, Servic
 export interface AdapterRegistry {
   youtubeMusicAdapter: MusicServiceAdapter;
   bandcampAdapter: MusicServiceAdapter;
+  appleMusicAdapter: MusicServiceAdapter;
 }
 
-export const musicServices = (deps: AdapterRegistry): MusicServiceAdapter[] => [deps.youtubeMusicAdapter, deps.bandcampAdapter];
+export const musicServices = (deps: AdapterRegistry): MusicServiceAdapter[] => [deps.youtubeMusicAdapter, deps.bandcampAdapter, deps.appleMusicAdapter];
 
 /** The adapter answering to `service`, or undefined for a name none does (e.g. an unvalidated request field). */
 export const findService = (deps: AdapterRegistry, service: unknown): MusicServiceAdapter | undefined =>

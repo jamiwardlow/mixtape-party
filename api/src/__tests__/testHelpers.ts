@@ -2,6 +2,7 @@ import request from 'supertest';
 import type { Express } from 'express';
 import type { Pool } from 'pg';
 import { createApp } from '../app.js';
+import { AppleMusicAdapter } from '../adapters/appleMusicAdapter.js';
 import { FakeBandcampAdapter, FakeMusicServiceAdapter } from '../adapters/fakeAdapter.js';
 import { FakeEmailChannel, FakePushChannel } from '../notifications/fakeChannels.js';
 import type { GoogleProfile } from '../routes/googleAuth.js';
@@ -34,6 +35,7 @@ export function buildApp(
 ) {
   const youtubeMusicAdapter = new FakeMusicServiceAdapter();
   const bandcampAdapter = new FakeBandcampAdapter();
+  const appleMusicAdapter = new AppleMusicAdapter(null);
   const pushChannel = new FakePushChannel();
   const emailChannel = new FakeEmailChannel();
   const googleTokenExchange = new FakeGoogleTokenExchange();
@@ -53,6 +55,7 @@ export function buildApp(
     appleIdentityVerifier: appleTokenExchange.exchange,
     youtubeMusicAdapter,
     bandcampAdapter,
+    appleMusicAdapter,
     pushChannel,
     emailChannel,
     reportEmail: 'owner@app.test',

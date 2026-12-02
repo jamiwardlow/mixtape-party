@@ -1,10 +1,10 @@
-export type ServiceName = 'youtube_music' | 'bandcamp';
+export type ServiceName = 'youtube_music' | 'bandcamp' | 'apple_music';
 
 export interface TrackRef {
   isrc?: string;
   title: string;
   artist: string;
-  /** Known only where the catalog reports it (YouTube Music search rows); guards cross-service matching. */
+  /** Known only where the catalog reports it (YouTube Music and Apple Music search rows); guards cross-service matching. */
   durationMs?: number;
 }
 
@@ -13,7 +13,7 @@ export interface TrackResult extends TrackRef {
   service: ServiceName;
   /** Bandcamp cover art id, for building the thumbnail URL. */
   artId?: number;
-  /** Bandcamp's real track/album page, for the playback link. */
+  /** The service's real track/album page (Bandcamp, Apple Music), for the playback link. */
   pageUrl?: string;
 }
 

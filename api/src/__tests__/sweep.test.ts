@@ -3,6 +3,7 @@ import request from 'supertest';
 import { startTestDb, type TestDb } from './testDb.js';
 import { buildApp, signUp } from './testHelpers.js';
 import { FakeEmailChannel, FakePushChannel } from '../notifications/fakeChannels.js';
+import { AppleMusicAdapter } from '../adapters/appleMusicAdapter.js';
 import { FakeBandcampAdapter, FakeMusicServiceAdapter } from '../adapters/fakeAdapter.js';
 import { runNotificationSweep } from '../notifications/sweep.js';
 
@@ -437,6 +438,7 @@ describe('runNotificationSweep', () => {
         playlists: {
           youtubeMusicAdapter,
           bandcampAdapter: new FakeBandcampAdapter(),
+          appleMusicAdapter: new AppleMusicAdapter(null),
         },
       };
       return { deps, youtubeMusicAdapter };

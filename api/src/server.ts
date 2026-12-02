@@ -3,6 +3,7 @@ import { createAppleIdentityVerifier, createAppleTokenExchange } from './routes/
 import { createGoogleTokenExchange } from './routes/googleAuth.js';
 import { createPool } from './db/pool.js';
 import { YouTubeMusicAdapter } from './adapters/youtubeMusicAdapter.js';
+import { AppleMusicAdapter } from './adapters/appleMusicAdapter.js';
 import { BandcampAdapter } from './adapters/bandcampAdapter.js';
 import { ExpoWebPushChannel, NoopEmailChannel, ResendEmailChannel } from './notifications/channels.js';
 
@@ -47,6 +48,13 @@ const appleIdentityVerifier = createAppleIdentityVerifier(process.env.APPLE_BUND
 
 const youtubeMusicAdapter = new YouTubeMusicAdapter();
 const bandcampAdapter = new BandcampAdapter();
+// MusicKit developer-token credentials; any missing leaves Apple Music answering "unavailable".
+const musickitKey = process.env.MUSICKIT_PRIVATE_KEY?.replace(/\\n/g, '\n');
+const appleMusicAdapter = new AppleMusicAdapter(
+  musickitKey && process.env.MUSICKIT_KEY_ID && process.env.APPLE_TEAM_ID
+    ? { teamId: process.env.APPLE_TEAM_ID, keyId: process.env.MUSICKIT_KEY_ID, privateKey: musickitKey }
+    : null,
+);
 // No key, no sender: local dev and CI need neither a Resend account nor outbound mail.
 const resendApiKey = process.env.RESEND_API_KEY;
 const emailFrom = process.env.EMAIL_FROM;
@@ -68,6 +76,7 @@ const app = createApp({
   appleIdentityVerifier,
   youtubeMusicAdapter,
   bandcampAdapter,
+  appleMusicAdapter,
   pushChannel,
   emailChannel,
   reportEmail: process.env.REPORT_EMAIL,
