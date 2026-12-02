@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { ServiceUnavailableError } from '../adapters/types.js';
-import { findService, type AdapterRegistry } from '../adapters/registry.js';
+import { searchWithFallback } from '../adapters/fallbackSearch.js';
+import { findService, serviceFor, type AdapterRegistry } from '../adapters/registry.js';
 import { requireAuth, type AccountsDeps, type AuthedRequest } from './accounts.js';
 import { isLeagueMember, loadRound } from '../rounds.js';
 import { guessingOpened, submissionOpened } from '../roundTimeline.js';
@@ -23,6 +24,23 @@ export function createSubmissionsRouter(deps: SubmissionsDeps): Router {
     const query = req.query.q;
     if (typeof query !== 'string' || query.trim().length === 0) {
       res.status(400).json({ error: 'q is required' });
+      return;
+    }
+    // No service named: YouTube Music, with Apple Music only as a no-audio fallback (#236).
+    if (req.query.service === undefined) {
+      const outcome = await searchWithFallback(deps.youtubeMusicAdapter, deps.appleMusicAdapter, query);
+      if ('unavailable' in outcome) {
+        res.status(503).json({ error: 'search unavailable' });
+        return;
+      }
+      res.json({
+        results: await Promise.all(
+          outcome.results.map(async (r) => {
+            const a = serviceFor(deps, r.service);
+            return { ...r, noAudio: outcome.noAudio, thumbnailUrl: a.thumbnailUrl(r), playback: await a.getPlaybackLaunchHandle(r) };
+          }),
+        ),
+      });
       return;
     }
     const adapter = findService(deps, req.query.service);

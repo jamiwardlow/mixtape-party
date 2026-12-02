@@ -66,13 +66,21 @@ describe('GET /search', () => {
     expect(res.status).toBe(400);
   });
 
-  it('rejects a missing service', async () => {
+  it('searches YouTube Music by default, without the no-audio flag', async () => {
     const { app } = buildApp();
     const host = await signUp(app, 'searcher7@example.com');
     const res = await request(app)
       .get('/search')
       .query({ q: 'never gonna give you up' })
       .set('Authorization', `Bearer ${host.token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.results).toEqual([expect.objectContaining({ service: 'youtube_music', noAudio: false })]);
+  });
+
+  it('rejects an unknown service', async () => {
+    const { app } = buildApp();
+    const host = await signUp(app, 'searcher8@example.com');
+    const res = await request(app).get('/search').query({ q: 'x', service: 'nope' }).set('Authorization', `Bearer ${host.token}`);
     expect(res.status).toBe(400);
   });
 
