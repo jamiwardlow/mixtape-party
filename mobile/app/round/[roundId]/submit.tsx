@@ -29,6 +29,19 @@ function detail(r: TrackResult) {
 }
 
 const isLink = (q: string) => /^https?:\/\//i.test(q.trim());
+const LINK_HINT = 'Paste a YouTube Music or Bandcamp link, or search for the song.';
+
+/** Which service a pasted link goes to; null when we can't take it. ponytail: host rules mirror parseVideoId in the api; share them if they drift. Anything else may be an artist's own Bandcamp domain, so the server decides. */
+export function linkService(q: string): 'youtube_music' | 'bandcamp' | null {
+  let host: string;
+  try {
+    host = new URL(q.trim()).hostname.replace(/^(www|m)\./, '');
+  } catch {
+    return null;
+  }
+  if (/(^|\.)apple\.com$/.test(host)) return null;
+  return host === 'youtu.be' || /(^|\.)youtube\.com$/.test(host) ? 'youtube_music' : 'bandcamp';
+}
 
 export default function SubmitTrack() {
   const { roundId, edit } = useLocalSearchParams<{ roundId: string; edit?: string }>();
@@ -68,6 +81,7 @@ export default function SubmitTrack() {
   // Your own track previews before guessing opens; with no preview it opens in its service.
   const { playingId, toggle } = usePreview(submissionPreviewPath, current && [current]);
   // Already has a track in this round (the entry screens say so), or has just sent one.
+  const link = linkService(query);
   const title = edit || submitted ? 'Edit your track' : 'Submit your track';
 
   // Search results have no submission id yet: previews are keyed by externalId and resolved from the result itself.
@@ -209,9 +223,12 @@ export default function SubmitTrack() {
       <TapeInput placeholder="Song or link" value={query} onChangeText={setQuery} />
       {commentField}
       {searching && <ReelSpinner />}
-      {isLink(query) && (
-        <TapeButton title={submitting ? 'Submitting…' : 'Submit this link'} onPress={() => submitTrack('bandcamp', { url: query.trim() })} disabled={submitting} />
-      )}
+      {isLink(query) &&
+        (link ? (
+          <TapeButton title={submitting ? 'Submitting…' : 'Submit this link'} onPress={() => submitTrack(link, { url: query.trim() })} disabled={submitting} />
+        ) : (
+          <ErrorNote>{LINK_HINT}</ErrorNote>
+        ))}
       {results.map((item, i) => (
         <Fragment key={item.externalId}>
           {i > 0 && <Sprocket />}

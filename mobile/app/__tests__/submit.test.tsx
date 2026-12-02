@@ -115,6 +115,24 @@ describe('search and submit', () => {
     expect(lastPost()).toEqual({ service: 'bandcamp', comment: '', url: 'https://band.bandcamp.com/track/song' });
   });
 
+  it('sends a pasted YouTube Music link as a youtube_music submission', async () => {
+    await render(<SubmitTrack />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'https://music.youtube.com/watch?v=BNMKGYiJpvg');
+    await fireEvent.press(screen.getByText('Submit this link'));
+
+    expect(lastPost()).toEqual({ service: 'youtube_music', comment: '', url: 'https://music.youtube.com/watch?v=BNMKGYiJpvg' });
+  });
+
+  it.each(['https://music.apple.com/us/song/feeling-good/123', 'http://'])('refuses %s with a hint instead of a submit button', async (link) => {
+    await render(<SubmitTrack />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), link);
+
+    expect(screen.getByText(/Paste a YouTube Music or Bandcamp link/)).toBeTruthy();
+    expect(screen.queryByText('Submit this link')).toBeNull();
+  });
+
   it('tells the player to paste the embed code when Bandcamp is blocked', async () => {
     globalThis.fetch = jest.fn(async () => new Response('{"error":"bandcamp unavailable"}', { status: 503 })) as unknown as typeof fetch;
     await render(<SubmitTrack />);

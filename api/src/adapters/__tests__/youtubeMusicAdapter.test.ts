@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { YouTubeMusicAdapter } from '../youtubeMusicAdapter.js';
+import { YouTubeMusicAdapter, parseVideoId } from '../youtubeMusicAdapter.js';
 import searchResponse from './fixtures/ytmSearchResponse.json' with { type: 'json' };
 
 // The contract test next door hits the real innertube API, so it runs only under
@@ -190,3 +190,36 @@ describe('YouTubeMusicAdapter.isTrackId', () => {
   });
 });
 
+describe('parseVideoId', () => {
+  it.each([
+    ['https://music.youtube.com/watch?v=BNMKGYiJpvg&list=RDAMVM', 'BNMKGYiJpvg'],
+    ['https://www.youtube.com/watch?v=BNMKGYiJpvg', 'BNMKGYiJpvg'],
+    ['https://youtu.be/BNMKGYiJpvg?si=x', 'BNMKGYiJpvg'],
+    ['https://youtube.com/shorts/BNMKGYiJpvg', 'BNMKGYiJpvg'],
+    ['https://music.apple.com/us/song/feeling-good/123', null],
+    ['https://music.youtube.com/playlist?list=PLabc', null],
+    ['https://evil.example/watch?v=BNMKGYiJpvg', null],
+    ['not a link', null],
+  ])('%s -> %s', (link, id) => expect(parseVideoId(link)).toBe(id));
+});
+
+describe('YouTubeMusicAdapter.resolveSubmission with a link', () => {
+  it('resolves a pasted watch link to a track', async () => {
+    stubFetch({ videoDetails: { videoId: 'BNMKGYiJpvg', title: 'Feeling Good', author: 'Nina Simone - Topic' } });
+    const res = await new YouTubeMusicAdapter().resolveSubmission({ url: 'https://music.youtube.com/watch?v=BNMKGYiJpvg' });
+    expect(res).toEqual({ track: { externalId: 'BNMKGYiJpvg', title: 'Feeling Good', artist: 'Nina Simone', service: 'youtube_music' } });
+  });
+
+  it('answers a link it cannot read with the hint, without calling YouTube', async () => {
+    stubFetch({});
+    const res = await new YouTubeMusicAdapter().resolveSubmission({ url: 'https://music.apple.com/us/song/x/1' });
+    expect(res).toEqual({ status: 400, error: expect.stringContaining('YouTube Music or Bandcamp') });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('says so when the video does not exist', async () => {
+    stubFetch({ playabilityStatus: { status: 'ERROR' } });
+    const res = await new YouTubeMusicAdapter().resolveSubmission({ url: 'https://youtu.be/BNMKGYiJpvg' });
+    expect(res).toMatchObject({ status: 400 });
+  });
+});

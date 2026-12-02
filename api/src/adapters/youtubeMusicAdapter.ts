@@ -46,6 +46,22 @@ interface SearchResponseShape {
   };
 }
 
+export const LINK_HINT = 'Paste a YouTube Music or Bandcamp link, or search for the song.';
+
+/** The video id in a YouTube / YouTube Music watch link (`watch?v=`, `youtu.be/`, `shorts/`), else null. */
+export function parseVideoId(link: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(link.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  const id = host === 'youtu.be' ? u.pathname.split('/')[1] : host === 'youtube.com' ? (u.searchParams.get('v') ?? u.pathname.match(/^\/shorts\/([^/]+)/)?.[1]) : undefined;
+  return id && /^[\w-]{11}$/.test(id) ? id : null;
+}
+
 /** "6:47" or "1:02:03" → milliseconds; anything else (an album name, a view count) → undefined. */
 function parseDuration(text: string | undefined): number | undefined {
   if (!text || !/^\d+(?::\d{2})+$/.test(text)) return undefined;
@@ -159,7 +175,9 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
   }
 
   /** The client picked a search result; it's stored as sent once a catalog match confirms it exists. */
-  async resolveSubmission({ externalId, title, artist, isrc }: SubmissionRequest): Promise<SubmissionResolution> {
+  async resolveSubmission(request: SubmissionRequest): Promise<SubmissionResolution> {
+    if (typeof request.url === 'string') return this.resolveLink(request.url);
+    const { externalId, title, artist, isrc } = request;
     if (
       typeof externalId !== 'string' ||
       typeof title !== 'string' ||
@@ -176,6 +194,24 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
       throw err;
     }
     return { track };
+  }
+
+  /** A pasted link: read title and artist from the player's videoDetails (for a music track, `author` is the artist). */
+  private async resolveLink(link: string): Promise<SubmissionResolution> {
+    const id = parseVideoId(link);
+    if (!id) return { status: 400, error: LINK_HINT };
+    try {
+      const body = (await innertubePost('player', { videoId: id })) as {
+        videoDetails?: { videoId?: string; title?: string; author?: string };
+      };
+      const d = body.videoDetails;
+      if (d?.videoId !== id || !d.title || !d.author) return { status: 400, error: 'could not find that video' };
+      // ponytail: an upload that isn't an auto-generated "- Topic" channel gives the channel name, not the artist.
+      return { track: { externalId: id, title: d.title, artist: d.author.replace(/ - Topic$/, ''), service: this.service } };
+    } catch (err) {
+      if (err instanceof ServiceUnavailableError) return { status: 503, error: 'youtube music unavailable' };
+      throw err;
+    }
   }
 
   thumbnailUrl(track: TrackResult): string {
