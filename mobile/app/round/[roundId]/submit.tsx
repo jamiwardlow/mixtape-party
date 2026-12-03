@@ -248,7 +248,7 @@ export default function SubmitTrack() {
               <TapeButton
                 title={submitting ? '…' : 'Submit'}
                 disabled={submitting}
-                onPress={() => submitTrack(item.service, { externalId: item.externalId, title: item.title, artist: item.artist, isrc: item.isrc })}
+                onPress={() => submitTrack(item.service, { externalId: item.externalId, title: item.title, artist: item.artist, isrc: item.isrc, durationMs: item.durationMs })}
               />
             </View>
           </View>

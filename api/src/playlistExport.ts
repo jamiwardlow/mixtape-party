@@ -21,6 +21,7 @@ interface SubmissionRow {
   title: string;
   artist: string;
   isrc: string | null;
+  duration_ms: number | null;
 }
 
 interface SkippedTrack {
@@ -68,12 +69,14 @@ async function matchSubmissions(
             title: submission.title,
             artist: submission.artist,
             isrc: submission.isrc ?? undefined,
+            ...(submission.duration_ms != null && { durationMs: submission.duration_ms }),
             service: adapter.service,
           }
         : await resolveMatch(deps.pool, adapter, {
             title: submission.title,
             artist: submission.artist,
             isrc: submission.isrc ?? undefined,
+            ...(submission.duration_ms != null && { durationMs: submission.duration_ms }),
           });
     if (match) matches.set(submission.id, match);
   }
@@ -178,7 +181,7 @@ export async function buildRoundExports(
   accountId: string,
 ): Promise<ServiceExport[]> {
   const submissionsResult = await deps.pool.query<SubmissionRow>(
-    `SELECT id, service, external_id, title, artist, isrc FROM submissions
+    `SELECT id, service, external_id, title, artist, isrc, duration_ms FROM submissions
      WHERE round_id = $1 AND service = ANY($2) ORDER BY id`,
     [roundId, exportableServiceNames(deps)],
   );
@@ -191,7 +194,7 @@ async function exportFavorites(deps: PlaylistExportDeps, accountId: string, adap
   // Same league-membership join as GET /favorites, so a favorite from a league the caller left stays out.
   const favorites = (
     await deps.pool.query<SubmissionRow>(
-      `SELECT s.id, s.service, s.external_id, s.title, s.artist, s.isrc
+      `SELECT s.id, s.service, s.external_id, s.title, s.artist, s.isrc, s.duration_ms
        FROM favorites f
        JOIN submissions s ON s.id = f.submission_id
        JOIN rounds r ON r.id = s.round_id
@@ -246,7 +249,7 @@ export async function buildAppleTrackIds(deps: PlaylistExportDeps, roundId: stri
   const adapter = deps.appleMusicAdapter;
   if (!adapter.match) return;
   const submissions = await deps.pool.query<SubmissionRow>(
-    `SELECT id, service, external_id, title, artist, isrc FROM submissions
+    `SELECT id, service, external_id, title, artist, isrc, duration_ms FROM submissions
      WHERE round_id = $1 AND service = ANY($2) ORDER BY id`,
     [roundId, [...exportableServiceNames(deps), adapter.service]],
   );

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { YouTubeMusicAdapter, parseVideoId } from '../youtubeMusicAdapter.js';
+import { storedTrack } from '../registry.js';
 import searchResponse from './fixtures/ytmSearchResponse.json' with { type: 'json' };
 
 // The contract test next door hits the real innertube API, so it runs only under
@@ -123,6 +124,16 @@ describe('YouTubeMusicAdapter.match', () => {
     expect(
       await new YouTubeMusicAdapter().match({ title: 'Earth Song', artist: 'Michael Jackson', durationMs: 405_934 }),
     ).toBeNull();
+  });
+
+  it('rejects a same-titled hit more than 2 s off once the stored row carries its duration', async () => {
+    stubFetch(songsResponse([{ id: 'otherotherx', title: 'Earth Song', artist: 'Michael Jackson', duration: '6:52' }]));
+    const row = { service: 'apple_music' as const, external_id: '1', title: 'Earth Song', artist: 'Michael Jackson' };
+
+    expect(await new YouTubeMusicAdapter().match(storedTrack({ ...row, duration_ms: 305_934 }))).toBeNull();
+    expect(await new YouTubeMusicAdapter().match(storedTrack({ ...row, duration_ms: 412_000 }))).not.toBeNull();
+    // A row stored before #248 has no duration and still matches on title and artist.
+    expect(await new YouTubeMusicAdapter().match(storedTrack({ ...row, duration_ms: null }))).not.toBeNull();
   });
 
   it('accepts a clean match, ignoring feat. and remaster tags and case', async () => {

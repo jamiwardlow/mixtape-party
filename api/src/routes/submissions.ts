@@ -147,12 +147,13 @@ export function createSubmissionsRouter(deps: SubmissionsDeps): Router {
     // created_at is left alone -- the submitter roster is ordered by it and a replacement should
     // not reshuffle it. Both paths answer 201: "your track for this round is now X".
     const submission = await deps.pool.query<{ id: string }>(
-      `INSERT INTO submissions (round_id, account_id, service, external_id, title, artist, isrc, comment, art_id, page_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO submissions (round_id, account_id, service, external_id, title, artist, isrc, comment, art_id, page_url, duration_ms)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (round_id, account_id) DO UPDATE
          SET service = EXCLUDED.service, external_id = EXCLUDED.external_id,
              title = EXCLUDED.title, artist = EXCLUDED.artist, isrc = EXCLUDED.isrc,
-             comment = EXCLUDED.comment, art_id = EXCLUDED.art_id, page_url = EXCLUDED.page_url
+             comment = EXCLUDED.comment, art_id = EXCLUDED.art_id, page_url = EXCLUDED.page_url,
+             duration_ms = EXCLUDED.duration_ms
        RETURNING id`,
       [
         req.params.roundId,
@@ -165,6 +166,7 @@ export function createSubmissionsRouter(deps: SubmissionsDeps): Router {
         comment,
         track.artId ?? null,
         track.pageUrl ?? null,
+        track.durationMs ?? null,
       ],
     );
     res.status(201).json({ submissionId: submission.rows[0].id });

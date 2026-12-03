@@ -77,6 +77,7 @@ describe('search and submit', () => {
       externalId: 'vid-1',
       title: 'Feeling Good (Live 1965)',
       artist: 'Nina Simone',
+      durationMs: 174000,
     });
   });
 

@@ -33,6 +33,7 @@ export interface StoredTrackRow {
   title: string;
   artist: string;
   isrc?: string | null;
+  duration_ms?: number | null;
   /** BIGINT, so pg hands it back as a string. */
   art_id?: string | number | null;
   page_url?: string | null;
@@ -43,6 +44,7 @@ export const storedTrack = (row: StoredTrackRow): TrackResult => ({
   title: row.title,
   artist: row.artist,
   isrc: row.isrc ?? undefined,
+  ...(row.duration_ms != null && { durationMs: row.duration_ms }),
   service: row.service,
   artId: row.art_id == null ? undefined : Number(row.art_id),
   pageUrl: row.page_url ?? undefined,

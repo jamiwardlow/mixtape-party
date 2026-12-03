@@ -227,6 +227,22 @@ describe('POST /rounds/:roundId/submissions', () => {
     ]);
   });
 
+  it('stores the picked result’s duration, and rejects one that is not a positive integer', async () => {
+    const { app } = buildApp();
+    const { roundId, player } = await createLeagueWithPlayer(app);
+    const post = (body: object) =>
+      request(app).post(`/rounds/${roundId}/submissions`).set('Authorization', `Bearer ${player.token}`).send(body);
+
+    for (const bad of [0, -5, 215.5, '215000']) expect((await post({ ...track, durationMs: bad })).status).toBe(400);
+    expect((await post({ ...track, durationMs: 215_000 })).status).toBe(201);
+    const { rows } = await testDb.pool.query('SELECT duration_ms FROM submissions WHERE round_id = $1', [roundId]);
+    expect(rows[0].duration_ms).toBe(215_000);
+
+    await post(track);
+    const after = await testDb.pool.query('SELECT duration_ms FROM submissions WHERE round_id = $1', [roundId]);
+    expect(after.rows[0].duration_ms).toBeNull();
+  });
+
   it('clears the old isrc when the replacement comes from a service that has none', async () => {
     const { app } = buildApp();
     const { roundId, player } = await createLeagueWithPlayer(app);

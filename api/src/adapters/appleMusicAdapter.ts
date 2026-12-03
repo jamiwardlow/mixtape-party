@@ -1,5 +1,5 @@
 import { createPrivateKey, sign } from 'node:crypto';
-import { isSameRecording } from './trackIdentity.js';
+import { isSameRecording, parseDurationMs } from './trackIdentity.js';
 import {
   ServiceUnavailableError,
   type MusicServiceAdapter,
@@ -132,7 +132,7 @@ export class AppleMusicAdapter implements MusicServiceAdapter {
     return /^\d{1,20}$/.test(externalId);
   }
 
-  async resolveSubmission({ externalId, title, artist, isrc }: SubmissionRequest): Promise<SubmissionResolution> {
+  async resolveSubmission({ externalId, title, artist, isrc, durationMs: rawDuration }: SubmissionRequest): Promise<SubmissionResolution> {
     if (
       typeof externalId !== 'string' ||
       typeof title !== 'string' ||
@@ -141,7 +141,9 @@ export class AppleMusicAdapter implements MusicServiceAdapter {
     ) {
       return { status: 400, error: 'externalId, title, and artist are required' };
     }
-    const track = { externalId, title, artist, isrc: isrc ?? undefined, service: this.service };
+    const durationMs = parseDurationMs(rawDuration);
+    if (durationMs === false) return { status: 400, error: 'durationMs must be a positive integer' };
+    const track = { externalId, title, artist, isrc: isrc ?? undefined, ...(durationMs && { durationMs }), service: this.service };
     try {
       if (!(await this.match(track))) return { status: 400, error: 'track not found in catalog' };
     } catch (err) {

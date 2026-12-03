@@ -20,10 +20,14 @@ export function titleKey(title: string): string {
 /** First credited artist: "Daft Punk, Pharrell Williams & Nile Rodgers" → "daftpunk". */
 export const primaryArtistKey = (artist: string) => normalize(artist.split(/,|&|\s(?:feat\.?|ft\.|featuring)\s/i)[0]);
 
+/** A submitted duration: absent, or a positive integer of milliseconds. `false` = invalid. */
+export const parseDurationMs = (value: unknown): number | undefined | false =>
+  value === undefined || value === null ? undefined : Number.isInteger(value) && (value as number) > 0 ? (value as number) : false;
+
 /**
  * Whether `hit` is the same recording as `track`: title (sans feat./remaster) and primary artist agree,
  * and so does the duration within 2 s. All-non-Latin names normalize to '' and never match.
- * ponytail: duration is skipped when either side lacks one (stored submissions don't carry it yet).
+ * Duration is skipped when either side lacks one (rows stored before #248, Bandcamp).
  */
 export function isSameRecording(track: TrackRef, hit: TrackRef): boolean {
   const title = titleKey(track.title);

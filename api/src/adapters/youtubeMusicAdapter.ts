@@ -1,5 +1,5 @@
 import { findDeezerPreview } from './deezerPreview.js';
-import { isSameRecording } from './trackIdentity.js';
+import { isSameRecording, parseDurationMs } from './trackIdentity.js';
 import {
   ServiceUnavailableError,
   type MusicServiceAdapter,
@@ -178,6 +178,7 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
   async resolveSubmission(request: SubmissionRequest): Promise<SubmissionResolution> {
     if (typeof request.url === 'string') return this.resolveLink(request.url);
     const { externalId, title, artist, isrc } = request;
+    const durationMs = parseDurationMs(request.durationMs);
     if (
       typeof externalId !== 'string' ||
       typeof title !== 'string' ||
@@ -186,7 +187,8 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
     ) {
       return { status: 400, error: 'externalId, title, and artist are required' };
     }
-    const track = { externalId, title, artist, isrc: isrc ?? undefined, service: this.service };
+    if (durationMs === false) return { status: 400, error: 'durationMs must be a positive integer' };
+    const track = { externalId, title, artist, isrc: isrc ?? undefined, ...(durationMs && { durationMs }), service: this.service };
     try {
       if (!(await this.match(track))) return { status: 400, error: 'track not found in catalog' };
     } catch (err) {
