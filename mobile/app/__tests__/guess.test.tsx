@@ -205,3 +205,24 @@ describe('guess screen reactions and favorites', () => {
     );
   });
 });
+
+describe('guess screen no-audio picks', () => {
+  it('shows "No clip" instead of a player for an Apple Music pick, and fetches nothing', async () => {
+    const track = {
+      submissionId: 's1', service: 'apple_music', title: 'Song', artist: 'Artist',
+      playback: { deepLink: 'music://s1', webUrl: 'https://music.apple.com/s1' }, guessedAccountId: null, comment: null, reactions: [], favorited: false,
+    };
+    globalThis.fetch = jest.fn(async (url: string) =>
+      String(url).includes('/export')
+        ? new Response(JSON.stringify({ services: [] }), { status: 200 })
+        : new Response(JSON.stringify({ tracks: [track], players: [] }), { status: 200 }),
+    ) as unknown as typeof fetch;
+    await render(<GuessRound />);
+
+    expect(await screen.findByText('No clip')).toBeTruthy();
+    expect(screen.getByText('Song')).toBeTruthy();
+    expect(screen.queryByText('Play')).toBeNull();
+    expect(screen.queryByLabelText(/preview of Song/)).toBeNull();
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('/preview'), expect.anything());
+  });
+});

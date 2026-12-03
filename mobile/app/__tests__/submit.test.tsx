@@ -81,6 +81,20 @@ describe('search and submit', () => {
     });
   });
 
+  it('warns at pick time that a no-audio (Apple fallback) result has no clip', async () => {
+    globalThis.fetch = jest.fn(async (url: string) =>
+      ok(String(url).includes('/search')
+        ? { results: [{ ...searchResults.results[0], service: 'apple_music', noAudio: true }] }
+        : { round: { theme: 'x', you: {} } }),
+    ) as unknown as typeof fetch;
+    await render(<SubmitTrack />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina simone');
+
+    expect(await screen.findByText(/No audio clip/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Play preview of Feeling Good/)).toBeNull();
+  });
+
   it('stays on the screen after submitting and shows the new track as current', async () => {
     await render(<SubmitTrack />);
 

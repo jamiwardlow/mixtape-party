@@ -91,11 +91,16 @@ export default function GuessRound() {
             <JCard>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <ServiceBadge service={item.service} />
-                <TapeButton
-                  title={playingId === item.submissionId ? 'Stop' : 'Play'}
-                  onPress={() => toggle(item.submissionId)}
-                  variant="secondary"
-                />
+                {item.service === 'apple_music' ? (
+                  // Apple previews may not be played here (#247): no player, and nothing is fetched.
+                  <BodyText style={{ opacity: 0.6 }}>No clip</BodyText>
+                ) : (
+                  <TapeButton
+                    title={playingId === item.submissionId ? 'Stop' : 'Play'}
+                    onPress={() => toggle(item.submissionId)}
+                    variant="secondary"
+                  />
+                )}
               </View>
               <TrackRow
                 thumbnailUrl={item.thumbnailUrl}
@@ -103,7 +108,7 @@ export default function GuessRound() {
                 artist={item.artist}
                 href={playbackHref(item.playback)}
                 playing={playingId === item.submissionId}
-                onPlay={() => toggle(item.submissionId)}
+                onPlay={item.service === 'apple_music' ? undefined : () => toggle(item.submissionId)}
                 stacked
               />
               {item.mine ? null : (

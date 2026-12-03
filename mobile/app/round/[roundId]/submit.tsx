@@ -18,6 +18,8 @@ interface TrackResult {
   durationMs?: number;
   thumbnailUrl?: string | null;
   playback: Playback;
+  /** Apple Music fallback: no clip for the guess screen. */
+  noAudio?: boolean;
 }
 
 // "Dreams (Live 1977)" -> "live": the one word that tells two same-titled versions apart.
@@ -240,7 +242,7 @@ export default function SubmitTrack() {
               artist={detail(item)}
               href={playbackHref(item.playback)}
               playing={resultPreview.playingId === item.externalId}
-              onPlay={() => resultPreview.toggle(item.externalId)}
+              onPlay={item.noAudio ? undefined : () => resultPreview.toggle(item.externalId)}
               stacked
               style={{ minWidth: 0 }}
             />
@@ -252,6 +254,7 @@ export default function SubmitTrack() {
               />
             </View>
           </View>
+          {item.noAudio ? <BodyText style={{ opacity: 0.6, fontSize: 12 }}>No audio clip: players will see the title and artist but can’t hear it.</BodyText> : null}
         </Fragment>
       ))}
       {searched && !searching && results.length === 0 && !error && (

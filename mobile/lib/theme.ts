@@ -49,8 +49,8 @@ export function useTheme(): Theme {
 }
 
 const SERVICE_COLOR = {
-  light: { youtube_music: '#FF0000', bandcamp: '#1DA0C3' },
-  dark: { youtube_music: '#FF8080', bandcamp: '#3FC0E3' },
+  light: { youtube_music: '#FF0000', bandcamp: '#1DA0C3', apple_music: '#FA243C' },
+  dark: { youtube_music: '#FF8080', bandcamp: '#3FC0E3', apple_music: '#FF6B7D' },
 };
 
 /** Badge color for a service in the current scheme. */
@@ -61,4 +61,5 @@ export function useServiceColor(service: ServiceName): string | undefined {
 export const SERVICE_META: Record<ServiceName, { label: string }> = {
   youtube_music: { label: 'YouTube Music' },
   bandcamp: { label: 'Bandcamp' },
+  apple_music: { label: 'Apple Music' },
 };

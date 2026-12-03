@@ -1,4 +1,4 @@
-export type ServiceName = 'youtube_music' | 'bandcamp';
+export type ServiceName = 'youtube_music' | 'bandcamp' | 'apple_music';
 
 export interface Player {
   accountId: string;
