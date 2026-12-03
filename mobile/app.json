@@ -107,7 +107,8 @@
       ],
       "expo-notifications",
       "expo-font",
-      ["expo-build-properties", { "ios": { "enableSceneSupport": true } }]
+      ["expo-build-properties", { "ios": { "enableSceneSupport": true } }],
+      "@wwdrew/expo-apple-music"
     ],
     "extra": {
       "eas": {

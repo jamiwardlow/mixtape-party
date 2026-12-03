@@ -87,7 +87,8 @@ export class AppleMusicAdapter implements MusicServiceAdapter {
     private readonly transport: AppleTransport = fetchTransport,
   ) {}
 
-  private developerToken(): string {
+  /** The signed MusicKit developer token; the app needs it for the device's own Music User Token request (#242). */
+  developerToken(): string {
     if (!this.config) throw new ServiceUnavailableError('apple_music', 'apple music is not configured');
     const nowS = Math.floor(Date.now() / 1000);
     if (!this.token || this.token.expiresAtS - TOKEN_REFRESH_MARGIN_S <= nowS) {

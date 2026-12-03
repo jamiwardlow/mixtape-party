@@ -38,7 +38,7 @@ export interface AppDeps extends InboundEmailDeps {
   appleIdentityVerifier: (identityToken: string) => Promise<GoogleProfile>;
   youtubeMusicAdapter: MusicServiceAdapter;
   bandcampAdapter: MusicServiceAdapter;
-  appleMusicAdapter: MusicServiceAdapter;
+  appleMusicAdapter: MusicServiceAdapter & { developerToken(): string };
   pushChannel: PushChannel;
   emailChannel: EmailChannel;
   /** Where user reports are emailed; see routes/moderation.ts. */

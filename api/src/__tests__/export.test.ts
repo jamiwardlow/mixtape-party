@@ -248,3 +248,14 @@ describe('YouTubeMusicAdapter.playlistUrl', () => {
     );
   });
 });
+
+describe('GET /apple-music/developer-token', () => {
+  it('needs a session, and 503s when Apple Music is not configured', async () => {
+    const { app } = buildApp();
+    const { token } = await signUp(app, 'dev-token@example.com');
+
+    await request(app).get('/apple-music/developer-token').expect(401);
+    const res = await request(app).get('/apple-music/developer-token').set('Authorization', `Bearer ${token}`).expect(503);
+    expect(res.body.error).toMatch(/not configured/);
+  });
+});

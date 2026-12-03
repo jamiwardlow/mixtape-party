@@ -1,5 +1,5 @@
 import * as ImageManipulator from 'expo-image-manipulator';
-import { ListenOnChoice } from '../lib/ListenOn';
+import { AppleMusicLink, ListenOnChoice } from '../lib/ListenOn';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { createElement, useEffect, useRef, useState } from 'react';
@@ -351,6 +351,7 @@ export default function Account() {
         <HandText>Open my playlist in</HandText>
         <Label>Where your exported playlists open. Doesn't limit which services you can use.</Label>
         <ListenOnChoice />
+        {Platform.OS === 'ios' && <AppleMusicLink />}
       </JCard>
       <JCard>
         <HandText>Favorites</HandText>

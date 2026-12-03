@@ -3,7 +3,7 @@ import type { MusicServiceAdapter, PlaybackLaunchHandle, PlaylistService, Servic
 export interface AdapterRegistry {
   youtubeMusicAdapter: MusicServiceAdapter;
   bandcampAdapter: MusicServiceAdapter;
-  appleMusicAdapter: MusicServiceAdapter;
+  appleMusicAdapter: MusicServiceAdapter & { developerToken(): string };
 }
 
 export const musicServices = (deps: AdapterRegistry): MusicServiceAdapter[] => [deps.youtubeMusicAdapter, deps.bandcampAdapter, deps.appleMusicAdapter];

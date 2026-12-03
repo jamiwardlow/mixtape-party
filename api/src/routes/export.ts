@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { buildFavoriteExports, buildRoundExports, type PlaylistExportDeps } from '../playlistExport.js';
 import { requireAuth, type AccountsDeps, type AuthedRequest } from './accounts.js';
 import { loadRound } from '../rounds.js';
+import { ServiceUnavailableError } from '../adapters/types.js';
 import { gateError } from '../visibility.js';
 
 export interface ExportDeps extends AccountsDeps, PlaylistExportDeps {}
@@ -53,6 +54,16 @@ export function createExportRouter(deps: ExportDeps): Router {
       trackIds: ids.rows[0]?.playlist_external_id.split(',') ?? [],
       libraryPlaylistId: library.rows[0]?.library_playlist_id ?? null,
     });
+  });
+
+  // MusicKit asks the device for its Music User Token with this; the token itself never comes back to us (#242).
+  router.get('/apple-music/developer-token', requireAuth(deps), (_req, res) => {
+    try {
+      res.json({ token: deps.appleMusicAdapter.developerToken() });
+    } catch (err) {
+      if (!(err instanceof ServiceUnavailableError)) throw err;
+      res.status(503).json({ error: err.message });
+    }
   });
 
   router.post('/favorites/export', requireAuth(deps), async (req, res) => {
