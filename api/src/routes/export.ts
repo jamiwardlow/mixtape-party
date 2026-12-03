@@ -26,6 +26,35 @@ export function createExportRouter(deps: ExportDeps): Router {
     res.json({ services });
   });
 
+  // The Apple half of a round's playlist (#244): matched track ids, and the player's library playlist if they made one.
+  router.get('/rounds/:roundId/apple-playlist', requireAuth(deps), async (req, res) => {
+    const accountId = (req as unknown as AuthedRequest).accountId;
+    const round = await loadRound(deps.pool, req.params.roundId);
+    if (!round) {
+      res.status(404).json({ error: 'round not found' });
+      return;
+    }
+    const guardError = await gateError(deps.pool, accountId, round, 'guessing');
+    if (guardError) {
+      res.status(guardError.status).json({ error: guardError.error });
+      return;
+    }
+    const [ids, library] = await Promise.all([
+      deps.pool.query<{ playlist_external_id: string }>(
+        "SELECT playlist_external_id FROM round_exports WHERE round_id = $1 AND service = 'apple_music' AND playlist_external_id IS NOT NULL LIMIT 1",
+        [req.params.roundId],
+      ),
+      deps.pool.query<{ library_playlist_id: string }>(
+        'SELECT library_playlist_id FROM apple_library_playlists WHERE round_id = $1 AND account_id = $2',
+        [req.params.roundId, accountId],
+      ),
+    ]);
+    res.json({
+      trackIds: ids.rows[0]?.playlist_external_id.split(',') ?? [],
+      libraryPlaylistId: library.rows[0]?.library_playlist_id ?? null,
+    });
+  });
+
   router.post('/favorites/export', requireAuth(deps), async (req, res) => {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const services = await buildFavoriteExports(deps, accountId);

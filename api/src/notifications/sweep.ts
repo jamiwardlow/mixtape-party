@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
-import { exportableServiceNames, serviceFor } from '../adapters/registry.js';
+import { exportableServiceNames, musicServices, serviceFor } from '../adapters/registry.js';
 import type { ServiceName } from '../adapters/types.js';
-import { buildRoundExports, type PlaylistExportDeps } from '../playlistExport.js';
+import { buildAppleTrackIds, buildRoundExports, type PlaylistExportDeps } from '../playlistExport.js';
 import { roundSql, seasonConcludedSql } from '../roundTimeline.js';
 import { owesGuessesSql } from '../scoring.js';
 import { WINDOW_REMINDERS, type Window } from '../seasonSchedule.js';
@@ -217,8 +217,9 @@ const guessingOpen: NotificationKind<DueRound> = {
   recipients: (pool, round) => leagueMemberIds(pool, round.league_id),
   async message(round, deps) {
     const exported = await deps.pool.query<{ service: ServiceName; playlist_external_id: string }>(
-      'SELECT service, playlist_external_id FROM round_exports WHERE round_id = $1 AND playlist_external_id IS NOT NULL LIMIT 1',
-      [round.id],
+      'SELECT service, playlist_external_id FROM round_exports WHERE round_id = $1 AND playlist_external_id IS NOT NULL AND service = ANY($2) LIMIT 1',
+      // Only services with a shareable url: an Apple row (#244) holds ids with no link to put in the email.
+      [round.id, deps.playlists ? musicServices(deps.playlists).filter((a) => a.playlistUrl).map((a) => a.service) : []],
     );
     const playlist = exported.rows[0];
     return {
@@ -269,6 +270,19 @@ async function sweepPlaylists(deps: NotificationSweepDeps, now: Date): Promise<v
   );
   for (const { id, host_account_id } of due.rows) {
     await buildRoundExports({ pool: deps.pool, ...deps.playlists }, id, host_account_id);
+  }
+
+  // Apple's leg (#244) is due on its own row, since the YouTube Music row above may already exist.
+  const appleDue = await deps.pool.query<{ id: string; host_account_id: string }>(
+    `SELECT r.id, l.host_account_id FROM rounds r
+     JOIN leagues l ON l.id = r.league_id
+     WHERE ${roundSql('r', '$1').guessingOpened}
+       AND EXISTS (SELECT 1 FROM submissions s WHERE s.round_id = r.id AND s.service = ANY($2))
+       AND NOT EXISTS (SELECT 1 FROM round_exports e WHERE e.round_id = r.id AND e.service = 'apple_music')`,
+    [now.toISOString(), [...exportableServiceNames(deps.playlists), 'apple_music']],
+  );
+  for (const { id, host_account_id } of appleDue.rows) {
+    await buildAppleTrackIds({ pool: deps.pool, ...deps.playlists }, id, host_account_id).catch((err) => console.error(err));
   }
 }
 

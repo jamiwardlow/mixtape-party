@@ -55,7 +55,10 @@ export interface MusicServiceAdapter {
 }
 
 /** A service a round's playlist can be built on: it can match other services' tracks and link the result. */
-export type PlaylistService = MusicServiceAdapter & Required<Pick<MusicServiceAdapter, 'match' | 'playlistUrl'>>;
+export type PlaylistService = MatchingService & Required<Pick<MusicServiceAdapter, 'playlistUrl'>>;
+
+/** A service that can find other services' tracks in its catalog. Apple Music is one with no shareable playlist url (#244). */
+export type MatchingService = MusicServiceAdapter & Required<Pick<MusicServiceAdapter, 'match'>>;
 
 /**
  * Thrown by an adapter whose underlying API can go down, change shape without notice, or be

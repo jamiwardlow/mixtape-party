@@ -175,6 +175,15 @@ CREATE TABLE IF NOT EXISTS round_exports (
   UNIQUE (round_id, account_id, service)
 );
 
+-- The Apple Music library playlist a player created for a round (#244), so it is never created twice.
+CREATE TABLE IF NOT EXISTS apple_library_playlists (
+  round_id UUID NOT NULL REFERENCES rounds(id) ON DELETE CASCADE,
+  account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  library_playlist_id TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (round_id, account_id)
+);
+
 -- Per-account on/off toggle for each notification delivery channel (#30). No per-league or
 -- per-notification-type granularity; a missing row means both channels default to enabled.
 CREATE TABLE IF NOT EXISTS notification_settings (

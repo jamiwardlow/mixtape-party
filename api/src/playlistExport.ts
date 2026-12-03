@@ -2,7 +2,7 @@
 import type { Pool } from 'pg';
 import { exportableServiceNames, playbackFor, playlistServices, type AdapterRegistry } from './adapters/registry.js';
 import { resolveMatch } from './adapters/matchCache.js';
-import type { PlaybackLaunchHandle, PlaylistService, ServiceName, TrackResult } from './adapters/types.js';
+import type { MatchingService, PlaybackLaunchHandle, PlaylistService, ServiceName, TrackResult } from './adapters/types.js';
 
 /** What building a round's playlists needs; the sweep builds them too (#99), with no request behind it. */
 export interface PlaylistExportDeps extends AdapterRegistry {
@@ -54,7 +54,7 @@ function noPlaylistExport(service: ServiceName, status: ExportStatus): ServiceEx
 /** Resolves each submission to a track on `service`, keyed by submission id; the unmatched are left out. */
 async function matchSubmissions(
   deps: PlaylistExportDeps,
-  adapter: PlaylistService,
+  adapter: MatchingService,
   submissions: SubmissionRow[],
 ): Promise<Map<string, TrackResult>> {
   const matches = new Map<string, TrackResult>();
@@ -234,4 +234,29 @@ async function exportFavorites(deps: PlaylistExportDeps, accountId: string, adap
  */
 export function buildFavoriteExports(deps: PlaylistExportDeps, accountId: string): Promise<ServiceExport[]> {
   return perService(deps, (adapter) => exportFavorites(deps, accountId, adapter));
+}
+
+/**
+ * Matches a round's tracks on Apple Music once (#244) and stores the ids in the round's shared
+ * round_exports row. No url: Apple has no shareable playlist, so the client builds one in the
+ * player's own library from these ids. An empty match is not stored, so an outage retries next sweep.
+ * ponytail: a round whose tracks genuinely match nothing re-checks (cache-only) every sweep.
+ */
+export async function buildAppleTrackIds(deps: PlaylistExportDeps, roundId: string, accountId: string): Promise<void> {
+  const adapter = deps.appleMusicAdapter;
+  if (!adapter.match) return;
+  const submissions = await deps.pool.query<SubmissionRow>(
+    `SELECT id, service, external_id, title, artist, isrc FROM submissions
+     WHERE round_id = $1 AND service = ANY($2) ORDER BY id`,
+    [roundId, [...exportableServiceNames(deps), adapter.service]],
+  );
+  const matches = await matchSubmissions(deps, adapter as MatchingService, submissions.rows);
+  const ids = playlistIdFor(matches.values());
+  if (!ids) return;
+  await deps.pool.query(
+    `INSERT INTO round_exports (round_id, account_id, service, playlist_external_id, matched_submission_ids)
+     VALUES ($1, $2, 'apple_music', $3, $4)
+     ON CONFLICT (round_id, account_id, service) DO NOTHING`,
+    [roundId, accountId, ids, [...matches.keys()]],
+  );
 }

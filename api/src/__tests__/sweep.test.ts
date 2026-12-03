@@ -489,6 +489,63 @@ describe('runNotificationSweep', () => {
       log.mockRestore();
     });
 
+    describe('apple music ids (#244)', () => {
+      class MatchingApple extends AppleMusicAdapter {
+        async match(track: { title: string }) {
+          return { externalId: `9${track.title.length}`, title: track.title, artist: 'A', service: this.service };
+        }
+      }
+      const appleDeps = () => {
+        const { deps } = playlistDeps();
+        return { ...deps, playlists: { ...deps.playlists, appleMusicAdapter: new MatchingApple(null) } };
+      };
+      const appleRows = (roundId: string) =>
+        testDb.pool.query<{ playlist_external_id: string }>(
+          "SELECT playlist_external_id FROM round_exports WHERE round_id = $1 AND service = 'apple_music'",
+          [roundId],
+        );
+
+      it('stores the matched ids once, beside the youtube music row', async () => {
+        const roundId = await closedRound('youtube_music');
+        const deps = appleDeps();
+
+        await runNotificationSweep(deps);
+        await runNotificationSweep(deps);
+
+        expect((await appleRows(roundId)).rows).toEqual([{ playlist_external_id: '94' }]);
+        expect((await exportRows(roundId)).rows).toHaveLength(2);
+      });
+
+      it('stores nothing when nothing matches, so the next sweep retries', async () => {
+        const roundId = await closedRound('youtube_music');
+        await testDb.pool.query("DELETE FROM track_matches WHERE service = 'apple_music'");
+
+        await runNotificationSweep(playlistDeps().deps);
+
+        expect((await appleRows(roundId)).rows).toHaveLength(0);
+      });
+
+      it('builds for a round whose youtube music row already exists', async () => {
+        const roundId = await closedRound('youtube_music');
+        await runNotificationSweep(playlistDeps().deps);
+        await runNotificationSweep(appleDeps());
+
+        expect((await appleRows(roundId)).rows).toHaveLength(1);
+      });
+
+      it('never puts the apple row in the guessing_open link', async () => {
+        const roundId = await closedRound('apple_music');
+        const deps = appleDeps();
+        await testDb.pool.query("UPDATE submissions SET external_id = '123' WHERE round_id = $1", [roundId]);
+
+        await runNotificationSweep(deps);
+
+        expect((await appleRows(roundId)).rows).toHaveLength(1);
+        const email = deps.emailChannel.sent.find((e) => e.payload.title.includes('guessing is open'));
+        expect(email?.payload.link).toBeUndefined();
+      });
+    });
+
     describe('guessing_open notification', () => {
       const openRows = () => testDb.pool.query("SELECT account_id FROM notifications WHERE type = 'guessing_open'");
       const openEmails = (deps: ReturnType<typeof buildDeps>) =>

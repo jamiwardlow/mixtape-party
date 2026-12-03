@@ -207,6 +207,37 @@ describe('POST /rounds/:roundId/export', () => {
   });
 });
 
+describe('GET /rounds/:roundId/apple-playlist', () => {
+  const get = (app: Express, roundId: string, token: string) =>
+    request(app).get(`/rounds/${roundId}/apple-playlist`).set('Authorization', `Bearer ${token}`);
+
+  it('returns the stored ids and the caller\'s own library playlist', async () => {
+    const { app } = buildApp();
+    const { roundId, members } = await createLeagueWithPlayers(app, 2);
+    await closeSubmissionWindow(roundId);
+    const { rows } = await testDb.pool.query<{ id: string }>('SELECT id FROM accounts ORDER BY created_at');
+    await testDb.pool.query(
+      "INSERT INTO round_exports (round_id, account_id, service, playlist_external_id) VALUES ($1, $2, 'apple_music', '11,22')",
+      [roundId, rows[0].id],
+    );
+
+    const before = await get(app, roundId, members[0].token);
+    expect(before.body).toEqual({ trackIds: ['11', '22'], libraryPlaylistId: null });
+
+    await testDb.pool.query("INSERT INTO apple_library_playlists (round_id, account_id, library_playlist_id) VALUES ($1, $2, 'p.abc')", [roundId, rows[0].id]);
+    const mine = await get(app, roundId, members[0].token);
+    const theirs = await get(app, roundId, members[1].token);
+    expect([mine.body.libraryPlaylistId, theirs.body.libraryPlaylistId]).toContain('p.abc');
+    expect(mine.body.libraryPlaylistId === theirs.body.libraryPlaylistId).toBe(false);
+  });
+
+  it('404s for an unknown round', async () => {
+    const { app } = buildApp();
+    const user = await signUp(app, 'apple-pl@example.com');
+    expect((await get(app, '00000000-0000-0000-0000-000000000000', user.token)).status).toBe(404);
+  });
+});
+
 describe('YouTubeMusicAdapter.playlistUrl', () => {
   it('links an id list as watch_videos and a pre-#215 playlist id as a playlist', () => {
     expect(new YouTubeMusicAdapter().playlistUrl('dQw4w9WgXcQ,9bZkp7q19f0')).toBe(
