@@ -1,0 +1,51 @@
+// Web half of Apple Music linking: MusicKit JS v3 from Apple's CDN (#243). authorize() opens a
+// popup, so it must run straight from a button press; popups and in-app browsers can block it.
+export const appleMusicSupported = true;
+
+const SDK = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
+
+type MusicKitInstance = { authorize(): Promise<string | undefined> };
+type MusicKitGlobal = { configure(c: { developerToken: string; app: { name: string; build: string } }): Promise<MusicKitInstance> };
+
+let loading: Promise<MusicKitGlobal> | null = null;
+
+function loadMusicKit(): Promise<MusicKitGlobal> {
+  const w = globalThis as unknown as { MusicKit?: MusicKitGlobal };
+  if (w.MusicKit) return Promise.resolve(w.MusicKit);
+  loading ??= new Promise((resolve, reject) => {
+    document.addEventListener('musickitloaded', () => resolve(w.MusicKit!), { once: true });
+    const s = document.createElement('script');
+    s.src = SDK;
+    s.async = true;
+    s.onerror = () => {
+      loading = null; // allow a retry
+      reject(new Error('MusicKit JS failed to load'));
+    };
+    document.head.appendChild(s);
+  });
+  return loading;
+}
+
+let prepared: { developerToken: string; music: MusicKitInstance } | null = null;
+
+/** Loads and configures MusicKit ahead of the click, so authorize() still has the user gesture its popup needs. */
+export async function prepareAppleMusic(developerToken: string): Promise<void> {
+  if (prepared?.developerToken === developerToken) return;
+  const MusicKit = await loadMusicKit();
+  prepared = { developerToken, music: await MusicKit.configure({ developerToken, app: { name: 'Mixtape Party', build: '1' } }) };
+}
+
+export async function authorizeAppleMusic(developerToken: string): Promise<string | null> {
+  await prepareAppleMusic(developerToken); // no-op when already prepared on mount
+  return (await prepared!.music.authorize()) || null;
+}
+
+/** Throws when it can't tell; `status` is set when Apple answered (401/403 means the token is dead). */
+export async function appleMusicSubscribed(userToken: string, developerToken: string): Promise<boolean> {
+  const res = await fetch('https://api.music.apple.com/v1/me/account?meta=subscription', {
+    headers: { Authorization: `Bearer ${developerToken}`, 'Music-User-Token': userToken },
+  });
+  if (!res.ok) throw Object.assign(new Error(`Apple Music ${res.status}`), { status: res.status });
+  const body = (await res.json()) as { meta?: { subscription?: { active?: boolean } } };
+  return body.meta?.subscription?.active === true;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { appleMusicState, linkAppleMusic, unlinkAppleMusic, type AppleMusicState } from './appleMusic';
+import { appleMusicState, linkAppleMusic, unlinkAppleMusic, warmAppleMusic, type AppleMusicState } from './appleMusic';
 import { useApi } from './client';
 import { useProfile } from './profile';
 import type { Profile } from './session';
@@ -19,7 +19,7 @@ const SERVICES: { value: ListenOn; title: string }[] = [
  * Settings row; the caller supplies the framing text.
  *
  * ponytail: choosing only saves the preference. Apple linking is its own row (AppleMusicLink);
- * YouTube linking (#232) and the web flow (#243) are not built yet.
+ * YouTube linking (#232) is not built yet.
  */
 export function ListenOnChoice({ onChosen }: { onChosen?: () => void }) {
   const { profile, update } = useProfile();
@@ -48,7 +48,7 @@ export function ListenOnChoice({ onChosen }: { onChosen?: () => void }) {
 }
 
 /**
- * Link / unlink / reconnect Apple Music on this device (iOS; #243 does web). Linking also picks
+ * Link / unlink / reconnect Apple Music on this device (iOS and web). Linking also picks
  * Apple Music as the listen-on service, but only when none is set and a subscription is active.
  */
 export function AppleMusicLink() {
@@ -59,7 +59,8 @@ export function AppleMusicLink() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void appleMusicState({ verify: true }).then(setState, () => setState('unlinked'));
+    void appleMusicState({ verify: api }).then(setState, () => setState('unlinked'));
+    void warmAppleMusic(api).catch(() => {});
   }, []);
 
   async function link() {

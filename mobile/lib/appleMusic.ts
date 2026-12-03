@@ -1,4 +1,4 @@
-import { Auth, AuthStatus } from '@wwdrew/expo-apple-music';
+import { appleMusicSubscribed, authorizeAppleMusic, prepareAppleMusic } from './appleMusicAuth';
 import { deviceStorage } from './storage';
 import type { Api } from './client';
 
@@ -8,18 +8,26 @@ const EXPIRED_KEY = 'apple_music_expired';
 
 export type AppleMusicState = 'unlinked' | 'linked' | 'expired';
 
+const DEVELOPER_TOKEN_FALLBACK = "Couldn't reach Apple Music. Try again.";
+
 /**
- * Where Apple Music linking stands on this device. `verify` asks MusicKit whether the token still
- * works, and marks it expired if not. Reuse this and `markAppleMusicExpired` for #245's 401s.
+ * Where Apple Music linking stands on this device. Pass `verify: api` to ask Apple whether the
+ * token still works (it needs a developer token from our server), marking it expired if not.
+ * Reuse this and `markAppleMusicExpired` for #245's 401s.
  */
-export async function appleMusicState({ verify = false } = {}): Promise<AppleMusicState> {
+export async function appleMusicState({ verify }: { verify?: Api } = {}): Promise<AppleMusicState> {
   const token = await deviceStorage.get(TOKEN_KEY);
   if (!token) return 'unlinked';
   if (await deviceStorage.get(EXPIRED_KEY)) return 'expired';
   if (verify) {
     try {
-      await Auth.checkSubscription(token);
-    } catch {
+      const developer = await developerToken(verify);
+      if (developer.ok) await appleMusicSubscribed(token, developer.data.token);
+      // Can't reach our server: don't call a working link expired.
+    } catch (err) {
+      // A web check that failed without Apple saying 401/403 (offline, 5xx, CORS) proves nothing.
+      const status = (err as { status?: number }).status;
+      if (status !== undefined && status !== 401 && status !== 403) return 'linked';
       await markAppleMusicExpired();
       return 'expired';
     }
@@ -30,24 +38,43 @@ export async function appleMusicState({ verify = false } = {}): Promise<AppleMus
 export const markAppleMusicExpired = () => deviceStorage.set(EXPIRED_KEY, '1');
 
 export async function unlinkAppleMusic() {
+  cachedDeveloperToken = null;
   await deviceStorage.set(TOKEN_KEY, null);
   await deviceStorage.set(EXPIRED_KEY, null);
 }
 
 export type LinkResult = { ok: true; subscribed: boolean } | { ok: false; error: string };
 
+const developerToken = (api: Api) => api<{ token: string }>('/apple-music/developer-token', { fallback: DEVELOPER_TOKEN_FALLBACK });
+
+// The developer token is a long-lived JWT; keeping it lets a web click call authorize() with no await first.
+let cachedDeveloperToken: string | null = null;
+
+/** Call on mount of the link UI: fetches the developer token and readies MusicKit so a later press keeps its user gesture. */
+export async function warmAppleMusic(api: Api) {
+  const developer = await developerToken(api);
+  if (!developer.ok) return;
+  cachedDeveloperToken = developer.data.token;
+  await prepareAppleMusic(cachedDeveloperToken).catch(() => {});
+}
+
 /** Asks the player's permission through MusicKit; the developer token it needs comes from our server. */
 export async function linkAppleMusic(api: Api): Promise<LinkResult> {
-  const developer = await api<{ token: string }>('/apple-music/developer-token', { fallback: "Couldn't reach Apple Music. Try again." });
-  if (!developer.ok) return { ok: false, error: developer.error };
+  let token = cachedDeveloperToken;
+  if (!token) {
+    const developer = await developerToken(api);
+    if (!developer.ok) return { ok: false, error: developer.error };
+    token = cachedDeveloperToken = developer.data.token;
+  }
   try {
-    const { status, musicUserToken } = await Auth.authorize(developer.data.token);
-    if (status !== AuthStatus.AUTHORIZED || !musicUserToken) return { ok: false, error: "Apple Music access wasn't allowed." };
-    const { canPlayCatalogContent } = await Auth.checkSubscription(musicUserToken);
+    const musicUserToken = await authorizeAppleMusic(token);
+    if (!musicUserToken) return { ok: false, error: "Apple Music access wasn't allowed." };
+    const subscribed = await appleMusicSubscribed(musicUserToken, token);
     await deviceStorage.set(TOKEN_KEY, musicUserToken);
     await deviceStorage.set(EXPIRED_KEY, null);
-    return { ok: true, subscribed: canPlayCatalogContent };
+    return { ok: true, subscribed };
   } catch {
+    cachedDeveloperToken = null; // may be the stale one
     return { ok: false, error: "Couldn't link Apple Music. Try again." };
   }
 }

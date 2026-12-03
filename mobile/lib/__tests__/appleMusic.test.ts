@@ -18,14 +18,15 @@ jest.mock('@wwdrew/expo-apple-music', () => ({
 
 const api = jest.fn(async () => ({ ok: true as const, data: { token: 'dev-jwt' } })) as unknown as Api & jest.Mock;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await unlinkAppleMusic(); // also drops the cached developer token
   mockStore.clear();
   jest.clearAllMocks();
   mockAuthorize.mockResolvedValue({ status: 'authorized', musicUserToken: 'mut-1' });
   mockCheck.mockResolvedValue({ canPlayCatalogContent: true });
 });
 
-describe('apple music link (device-only)', () => {
+describe('apple music link (device-only, native and web)', () => {
   it('links with the server-minted developer token, keeps the user token on the device, and reports the subscription', async () => {
     expect(await appleMusicState()).toBe('unlinked');
 
@@ -75,9 +76,17 @@ describe('apple music link (device-only)', () => {
     expect(mockStore.size).toBe(0);
   });
 
+  it("verify() keeps a link when Apple's answer is a 5xx, but not a 401", async () => {
+    await linkAppleMusic(api);
+    mockCheck.mockRejectedValue(Object.assign(new Error('x'), { status: 503 }));
+    expect(await appleMusicState({ verify: api })).toBe('linked');
+    mockCheck.mockRejectedValue(Object.assign(new Error('x'), { status: 401 }));
+    expect(await appleMusicState({ verify: api })).toBe('expired');
+  });
+
   it('verify() flags an expired token via the subscription check', async () => {
     await linkAppleMusic(api);
     mockCheck.mockRejectedValue(new Error('permissionDenied'));
-    expect(await appleMusicState({ verify: true })).toBe('expired');
+    expect(await appleMusicState({ verify: api })).toBe('expired');
   });
 });

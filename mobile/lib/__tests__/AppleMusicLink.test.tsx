@@ -10,6 +10,7 @@ jest.mock('../appleMusic', () => ({
   appleMusicState: async () => mockState,
   linkAppleMusic: (...a: unknown[]) => mockLink(...a),
   unlinkAppleMusic: jest.fn(async () => {}),
+  warmAppleMusic: async () => {},
 }));
 jest.mock('../client', () => ({ useApi: () => jest.fn() }));
 jest.mock('../profile', () => ({ useProfile: () => ({ profile: { listenOn: mockListenOn }, update: mockUpdate }) }));
