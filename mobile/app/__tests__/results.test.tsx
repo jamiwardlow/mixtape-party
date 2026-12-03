@@ -100,7 +100,7 @@ describe('exported playlist links', () => {
     stubApi({ services: [{ service: 'youtube_music', status: 'no_matches', playlistUrl: null }] });
     await render(<RoundResults />);
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3)); // results, export, and the YouTube save button's status
     expect(screen.queryByText('Playlists')).toBeNull();
     expect(screen.getByText(/none of this round.s tracks were on YouTube Music/i)).toBeTruthy();
   });
@@ -110,7 +110,7 @@ describe('exported playlist links', () => {
     stubApi({ error: 'nope' }, 503);
     await render(<RoundResults />);
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3)); // results, export, and the YouTube save button's status
     expect(screen.queryByText('Playlists')).toBeNull();
     expect(screen.getAllByText('Results')[0]).toBeTruthy();
   });

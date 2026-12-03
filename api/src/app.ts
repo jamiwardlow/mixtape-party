@@ -14,6 +14,7 @@ import { createLeaguesRouter } from './routes/leagues.js';
 import { createModerationRouter } from './routes/moderation.js';
 import { createNotificationsRouter } from './routes/notifications.js';
 import { createResultsRouter } from './routes/results.js';
+import { createYoutubeExportRouter, type YoutubeExportConfig } from './routes/youtubeExport.js';
 import { createSubmissionsRouter } from './routes/submissions.js';
 import { createSweepRouter } from './routes/sweep.js';
 import type { EmailChannel, PushChannel } from './notifications/types.js';
@@ -36,6 +37,8 @@ export interface AppDeps extends InboundEmailDeps {
   appleTokenExchange: (code: string) => Promise<GoogleProfile>;
   /** Native iOS sheet: verifies the client-supplied identity token (signature, iss, aud = bundle id, exp). */
   appleIdentityVerifier: (identityToken: string) => Promise<GoogleProfile>;
+  /** Optional "Save to my YouTube" grant (#232). Unset = the feature is off and the routes 404. */
+  youtubeExport?: YoutubeExportConfig;
   youtubeMusicAdapter: MusicServiceAdapter;
   bandcampAdapter: MusicServiceAdapter;
   appleMusicAdapter: MusicServiceAdapter & { developerToken(): string };
@@ -75,6 +78,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(createCommentsRouter(deps));
   app.use(createModerationRouter(deps));
   app.use(createExportRouter(deps));
+  app.use(createYoutubeExportRouter(deps));
   app.use(createNotificationsRouter(deps));
   app.use(createSweepRouter(deps));
   // Must be last and 4-arity for Express to treat it as error middleware. Express 5 routes

@@ -25,12 +25,20 @@ export default function Privacy() {
           title: 'Who else handles it',
           body: [
             'Google: if you choose “Continue with Google”, Google tells us your email address and name.',
+            'YouTube: if you tap “Save to my YouTube”, we ask Google for permission to manage your YouTube account and use it once to create a private playlist of the round’s tracks in your library. We don’t store that permission, read anything else from your account, or share it with anyone.',
             'Apple: if you choose “Continue with Apple”, Apple tells us your email address (possibly a private relay address) and, the first time, your name.',
             'Resend sends our emails (sign-in links, password resets, reminders).',
             'Expo delivers push notifications to your device.',
             'Neon and Google Cloud host our database and servers.',
             'Apple Music: if you link your account, your device talks to Apple directly to add a playlist to your own library. The access token Apple issues stays on your device and is never sent to our servers. We also search Apple’s public catalog for song matches. Those searches don’t include your account.',
             'We don’t share your data with anyone else.',
+          ],
+        },
+        {
+          title: 'YouTube',
+          body: [
+            'Saving to YouTube uses YouTube API Services. By using it you agree to the YouTube Terms of Service (youtube.com/t/terms), and Google’s Privacy Policy (policies.google.com/privacy) applies to what Google does with your data.',
+            'You can remove Mixtape Party’s access to your Google account any time at myaccount.google.com/permissions.',
           ],
         },
         {

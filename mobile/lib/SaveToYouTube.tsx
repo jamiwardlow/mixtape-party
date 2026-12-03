@@ -1,0 +1,90 @@
+import { useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useEffect, useRef, useState } from 'react';
+import { Linking, Platform, View } from 'react-native';
+import { useApi } from './client';
+import { ErrorNote, JCard, Label, TapeButton } from './ui';
+
+// Must match the API's YOUTUBE_NATIVE_RETURN_URL.
+const NATIVE_RETURN_URL = 'mixtapeparty://youtube/complete';
+
+const MESSAGES: Record<string, string> = {
+  cancelled: 'You didn’t give YouTube access, so nothing was saved.',
+  capped: 'Too many playlists were saved to YouTube today. Try again tomorrow, or use the YouTube link above.',
+  failed: 'Couldn’t save the playlist to YouTube. Try again.',
+};
+
+/** The error to show for a `result` the API handed back, or null when it was a success or unknown. */
+export function youtubeResultMessage(result: string | null | undefined): string | null {
+  return result ? (MESSAGES[result] ?? null) : null;
+}
+
+export const youtubePlaylistUrl = (id: string) => `https://music.youtube.com/playlist?list=${encodeURIComponent(id)}`;
+
+/**
+ * "Save to my YouTube" (#232): an opt-in Google grant that writes a private playlist into the
+ * player's own library, once. Renders nothing unless the API says this player may use it.
+ */
+export function SaveToYouTube({ roundId }: { roundId: string }) {
+  const api = useApi();
+  const { youtube } = useLocalSearchParams<{ youtube?: string }>();
+  const [state, setState] = useState<{ enabled: boolean; playlistId: string | null; capped: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(youtubeResultMessage(youtube));
+  const busy = useRef(false);
+
+  useEffect(() => {
+    void api<{ enabled: boolean; playlistId: string | null; capped: boolean }>(`/rounds/${roundId}/youtube`).then((res) => {
+      if (res.ok) setState(res.data);
+    });
+    // After the web redirect back, `youtube` changes and the saved playlist should show.
+  }, [api, roundId, youtube]);
+
+  if (!state?.enabled || state.capped && !state.playlistId) return null;
+
+  async function save() {
+    if (busy.current) return;
+    busy.current = true;
+    setError(null);
+    const native = Platform.OS !== 'web';
+    const res = await api<{ url: string }>(`/rounds/${roundId}/youtube/start`, { method: 'POST', body: { native } });
+    if (!res.ok) {
+      busy.current = false;
+      setError(res.status === 429 ? MESSAGES.capped : res.error);
+      return;
+    }
+    if (!native) {
+      window.location.href = res.data.url; // leaves the page; the redirect lands back on this screen
+      return;
+    }
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(res.data.url, NATIVE_RETURN_URL);
+      if (result.type === 'success') {
+        const outcome = new URLSearchParams(result.url.split('#')[1] ?? '').get('result');
+        setError(youtubeResultMessage(outcome));
+        if (outcome === 'ok') {
+          const again = await api<{ enabled: boolean; playlistId: string | null; capped: boolean }>(`/rounds/${roundId}/youtube`);
+          if (again.ok) setState(again.data);
+        }
+      }
+    } catch {
+      setError(MESSAGES.failed);
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  return (
+    <JCard>
+      <Label>YouTube</Label>
+      <View style={{ gap: 8 }}>
+        {state.playlistId ? (
+          <TapeButton title="Open in YouTube Music" onPress={() => Linking.openURL(youtubePlaylistUrl(state.playlistId!))} variant="secondary" />
+        ) : null}
+        {!state.capped ? (
+          <TapeButton title={state.playlistId ? 'Save again' : 'Save to my YouTube'} onPress={save} variant="secondary" />
+        ) : null}
+        {error ? <ErrorNote>{error}</ErrorNote> : null}
+      </View>
+    </JCard>
+  );
+}

@@ -31,7 +31,8 @@ export function buildApp(
     googleConfigured = true,
     appBaseUrl = 'https://app.test',
     sweepSecret = 'test-sweep-secret',
-  }: { googleConfigured?: boolean; appBaseUrl?: string; sweepSecret?: string | null } = {},
+    youtubeAllowedEmails,
+  }: { googleConfigured?: boolean; appBaseUrl?: string; sweepSecret?: string | null; youtubeAllowedEmails?: string[] | null } = {},
 ) {
   const youtubeMusicAdapter = new FakeMusicServiceAdapter();
   const bandcampAdapter = new FakeBandcampAdapter();
@@ -40,7 +41,22 @@ export function buildApp(
   const emailChannel = new FakeEmailChannel();
   const googleTokenExchange = new FakeGoogleTokenExchange();
   const appleTokenExchange = new FakeAppleTokenExchange();
+  // Off unless a test opts in with youtubeAllowedEmails (null = everyone).
+  const youtubeCreated: { code: string; title: string; videoIds: string[] }[] = [];
+  const youtubeExport =
+    youtubeAllowedEmails === undefined
+      ? undefined
+      : {
+          clientId: 'test-google-client-id',
+          redirectUri: 'https://api.test/auth/youtube/callback',
+          allowedEmails: youtubeAllowedEmails,
+          createPlaylist: async (code: string, playlist: { title: string; videoIds: string[] }) => {
+            youtubeCreated.push({ code, ...playlist });
+            return 'PLfake';
+          },
+        };
   const app = createApp({
+    youtubeExport,
     pool,
     sessionSecret: 'test-secret',
     appBaseUrl,
@@ -61,7 +77,7 @@ export function buildApp(
     reportEmail: 'owner@app.test',
     sweepSecret: sweepSecret ?? undefined,
   });
-  return { app, youtubeMusicAdapter, bandcampAdapter, pushChannel, emailChannel, googleTokenExchange, appleTokenExchange };
+  return { app, youtubeMusicAdapter, bandcampAdapter, pushChannel, emailChannel, googleTokenExchange, appleTokenExchange, youtubeCreated };
 }
 
 export async function signUp(app: Express, email: string) {

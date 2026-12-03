@@ -36,7 +36,7 @@ export function LegalPage({ label, sections }: { label: string; sections: LegalS
   return (
     <Screen label={label}>
       <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
-        <Label>Last updated October 2026.</Label>
+        <Label>Last updated December 2026.</Label>
         {sections.map((s) => (
           <View key={s.title} style={styles.section}>
             <HandText>{s.title}</HandText>

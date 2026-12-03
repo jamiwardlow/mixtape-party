@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createYoutubePlaylistWriter } from './routes/youtubeExport.js';
 import { createAppleIdentityVerifier, createAppleTokenExchange } from './routes/appleAuth.js';
 import { createGoogleTokenExchange } from './routes/googleAuth.js';
 import { createPool } from './db/pool.js';
@@ -61,6 +62,20 @@ const emailFrom = process.env.EMAIL_FROM;
 if (resendApiKey && !emailFrom) throw new Error('EMAIL_FROM is not set');
 const emailChannel = resendApiKey ? new ResendEmailChannel(resendApiKey, emailFrom!) : new NoopEmailChannel();
 
+// "Save to my YouTube" (#232): off unless its own redirect URI is set. The email list fails closed
+// (blank = nobody) because until Google verifies the scope only 100 accounts can ever grant it.
+const youtubeRedirectUri = process.env.GOOGLE_YOUTUBE_REDIRECT_URI;
+const youtubeEmails = process.env.YOUTUBE_EXPORT_EMAILS?.trim();
+const youtubeExport =
+  googleConfigured && youtubeRedirectUri
+    ? {
+        clientId: googleClientId!,
+        redirectUri: youtubeRedirectUri,
+        allowedEmails: youtubeEmails === '*' ? null : (youtubeEmails ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
+        createPlaylist: createYoutubePlaylistWriter({ clientId: googleClientId!, clientSecret: googleClientSecret!, redirectUri: youtubeRedirectUri }),
+      }
+    : undefined;
+
 const pool = createPool();
 const pushChannel = new ExpoWebPushChannel(pool);
 const app = createApp({
@@ -70,6 +85,7 @@ const app = createApp({
   googleClientId,
   googleRedirectUri,
   googleTokenExchange,
+  youtubeExport,
   appleClientId,
   appleRedirectUri,
   appleTokenExchange,

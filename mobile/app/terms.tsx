@@ -18,6 +18,7 @@ export default function Terms() {
           body: [
             'No harassment, hate, or anything illegal in names, photos or comments.',
             'Only submit music links you’re allowed to share. Tracks play from their own services (YouTube Music, Bandcamp); we don’t host the music. Apple Music is used to find songs and to add a playlist to your own library, and you need your own Apple Music subscription for that.',
+            'Saving a playlist to YouTube uses YouTube API Services, so the YouTube Terms of Service (youtube.com/t/terms) also apply to that.',
             'We may remove content or accounts that break these rules.',
           ],
         },
