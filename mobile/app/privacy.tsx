@@ -18,6 +18,7 @@ export default function Privacy() {
             'Your display name and profile photo, if you add them. Your league sees these on rosters, guesses and results.',
             'Your Expo push token, if you allow notifications, so we can send round reminders.',
             'What you do in the game: the tracks you submit, your guesses, comments and reactions, and your favorites.',
+            'If you link Apple Music, your Apple Music account stays on your device. Mixtape Party never sees or stores your Music User Token.',
           ],
         },
         {
@@ -28,6 +29,7 @@ export default function Privacy() {
             'Resend sends our emails (sign-in links, password resets, reminders).',
             'Expo delivers push notifications to your device.',
             'Neon and Google Cloud host our database and servers.',
+            'Apple Music: if you link your account, your device talks to Apple directly to add a playlist to your own library. The access token Apple issues stays on your device and is never sent to our servers. We also search Apple’s public catalog for song matches. Those searches don’t include your account.',
             'We don’t share your data with anyone else.',
           ],
         },
@@ -41,6 +43,7 @@ export default function Privacy() {
           title: 'Your choices',
           body: [
             'Change your name or photo, or turn off push and email notifications, any time from My Account.',
+            'You can unlink Apple Music any time from Settings. To revoke the access entirely, go to Settings → Privacy & Security → Media & Apple Music on your iPhone.',
             `You can delete your account from My Account, or see mixtape-party.com/delete-account. Your email, password, name, photo and notification data are removed; your submitted songs and guesses stay in your leagues, no longer linked to you. If you can’t sign in, email ${CONTACT_EMAIL} from the address you signed up with.`,
           ],
         },
