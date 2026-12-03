@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { sameDuration } from './trackIdentity.js';
 import { ServiceUnavailableError, type MatchingService, type TrackRef, type TrackResult } from './types.js';
 
 function matchKeyFor(track: TrackRef): string {
@@ -13,14 +14,15 @@ function matchKeyFor(track: TrackRef): string {
  */
 export async function resolveMatch(pool: Pool, adapter: MatchingService, track: TrackRef): Promise<TrackResult | null> {
   const matchKey = matchKeyFor(track);
-  const cached = await pool.query<{ external_id: string | null; title: string; artist: string; isrc: string | null }>(
-    'SELECT external_id, title, artist, isrc FROM track_matches WHERE match_key = $1 AND service = $2',
+  const cached = await pool.query<{ external_id: string | null; title: string; artist: string; isrc: string | null; duration_ms: number | null }>(
+    'SELECT external_id, title, artist, isrc, duration_ms FROM track_matches WHERE match_key = $1 AND service = $2',
     [matchKey, adapter.service],
   );
-  if (cached.rowCount) {
-    const row = cached.rows[0];
+  // The key is duration-blind, so a hit made for a different-length track is bypassed: re-match uncached, leaving the first verdict in place. Unknown on either side = reuse.
+  const row = cached.rows[0];
+  if (row && sameDuration(track.durationMs, row.duration_ms)) {
     return row.external_id
-      ? { externalId: row.external_id, title: row.title, artist: row.artist, isrc: row.isrc ?? undefined, service: adapter.service }
+      ? { externalId: row.external_id, title: row.title, artist: row.artist, isrc: row.isrc ?? undefined, ...(row.duration_ms !== null && { durationMs: row.duration_ms }), service: adapter.service }
       : null;
   }
 
@@ -35,11 +37,12 @@ export async function resolveMatch(pool: Pool, adapter: MatchingService, track: 
     throw err;
   }
 
+  if (row) return result; // key taken by a different-length track; ponytail: one verdict per key, first writer wins
   await pool.query(
-    `INSERT INTO track_matches (match_key, service, external_id, title, artist, isrc)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO track_matches (match_key, service, external_id, title, artist, isrc, duration_ms)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (match_key, service) DO NOTHING`,
-    [matchKey, adapter.service, result?.externalId ?? null, result?.title ?? track.title, result?.artist ?? track.artist, result?.isrc ?? track.isrc ?? null],
+    [matchKey, adapter.service, result?.externalId ?? null, result?.title ?? track.title, result?.artist ?? track.artist, result?.isrc ?? track.isrc ?? null, result?.durationMs ?? track.durationMs ?? null],
   );
   return result;
 }

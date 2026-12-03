@@ -24,6 +24,10 @@ export const primaryArtistKey = (artist: string) => normalize(artist.split(/,|&|
 export const parseDurationMs = (value: unknown): number | undefined | false =>
   value === undefined || value === null ? undefined : Number.isInteger(value) && (value as number) > 0 ? (value as number) : false;
 
+/** Durations agree within 2 s; unknown (undefined/null) on either side counts as agreeing. */
+export const sameDuration = (a?: number | null, b?: number | null): boolean =>
+  a == null || b == null || Math.abs(a - b) <= 2000;
+
 /**
  * Whether `hit` is the same recording as `track`: title (sans feat./remaster) and primary artist agree,
  * and so does the duration within 2 s. All-non-Latin names normalize to '' and never match.
@@ -35,8 +39,6 @@ export function isSameRecording(track: TrackRef, hit: TrackRef): boolean {
     title !== '' &&
     title === titleKey(hit.title) &&
     primaryArtistKey(track.artist) === primaryArtistKey(hit.artist) &&
-    (track.durationMs === undefined ||
-      hit.durationMs === undefined ||
-      Math.abs(track.durationMs - hit.durationMs) <= 2000)
+    sameDuration(track.durationMs, hit.durationMs)
   );
 }
