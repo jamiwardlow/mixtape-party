@@ -56,6 +56,33 @@ export function createExportRouter(deps: ExportDeps): Router {
     });
   });
 
+  // The client created the playlist in the player's library; remember it so a second tap doesn't make a duplicate.
+  // "Add again" overwrites the stored id (Apple's API can't delete or look one up).
+  router.put('/rounds/:roundId/apple-playlist', requireAuth(deps), async (req, res) => {
+    const accountId = (req as unknown as AuthedRequest).accountId;
+    const id = (req.body as { libraryPlaylistId?: unknown } | undefined)?.libraryPlaylistId;
+    if (typeof id !== 'string' || !id || id.length > 200) {
+      res.status(400).json({ error: 'libraryPlaylistId is required' });
+      return;
+    }
+    const round = await loadRound(deps.pool, req.params.roundId);
+    if (!round) {
+      res.status(404).json({ error: 'round not found' });
+      return;
+    }
+    const guardError = await gateError(deps.pool, accountId, round, 'guessing');
+    if (guardError) {
+      res.status(guardError.status).json({ error: guardError.error });
+      return;
+    }
+    await deps.pool.query(
+      `INSERT INTO apple_library_playlists (round_id, account_id, library_playlist_id) VALUES ($1, $2, $3)
+       ON CONFLICT (round_id, account_id) DO UPDATE SET library_playlist_id = EXCLUDED.library_playlist_id, created_at = now()`,
+      [req.params.roundId, accountId, id],
+    );
+    res.status(204).end();
+  });
+
   // MusicKit asks the device for its Music User Token with this; the token itself never comes back to us (#242).
   router.get('/apple-music/developer-token', requireAuth(deps), (_req, res) => {
     try {

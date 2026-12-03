@@ -45,7 +45,9 @@ export async function unlinkAppleMusic() {
 
 export type LinkResult = { ok: true; subscribed: boolean } | { ok: false; error: string };
 
-const developerToken = (api: Api) => api<{ token: string }>('/apple-music/developer-token', { fallback: DEVELOPER_TOKEN_FALLBACK });
+export const appleMusicUserToken = () => deviceStorage.get(TOKEN_KEY);
+
+export const developerToken = (api: Api) => api<{ token: string }>('/apple-music/developer-token', { fallback: DEVELOPER_TOKEN_FALLBACK });
 
 // The developer token is a long-lived JWT; keeping it lets a web click call authorize() with no await first.
 let cachedDeveloperToken: string | null = null;

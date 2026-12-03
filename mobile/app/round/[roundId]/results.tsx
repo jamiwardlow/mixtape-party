@@ -2,6 +2,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { AddToAppleMusic } from '../../../lib/AddToAppleMusic';
 import { Avatar } from '../../../lib/Avatar';
 import { ResourceGate, useApi, useResource } from '../../../lib/client';
 import { CommentThread, type Comment, type ThreadActions } from '../../../lib/CommentThread';
@@ -278,6 +279,7 @@ export default function RoundResults() {
             ))}
           </JCard>
         ) : null}
+        <AddToAppleMusic roundId={roundId} />
         {problems.length > 0 ? (
           <JCard>
             {problems.map((problem) => (

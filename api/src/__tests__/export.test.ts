@@ -231,6 +231,20 @@ describe('GET /rounds/:roundId/apple-playlist', () => {
     expect(mine.body.libraryPlaylistId === theirs.body.libraryPlaylistId).toBe(false);
   });
 
+  it('records the caller\'s library playlist, and an add-again overwrites it', async () => {
+    const { app } = buildApp();
+    const { roundId, members } = await createLeagueWithPlayers(app, 2);
+    await closeSubmissionWindow(roundId);
+    const put = (id: unknown) =>
+      request(app).put(`/rounds/${roundId}/apple-playlist`).set('Authorization', `Bearer ${members[0].token}`).send({ libraryPlaylistId: id });
+
+    expect((await put('p.one')).status).toBe(204);
+    expect((await put('p.two')).status).toBe(204);
+    expect((await get(app, roundId, members[0].token)).body.libraryPlaylistId).toBe('p.two');
+    expect((await get(app, roundId, members[1].token)).body.libraryPlaylistId).toBeNull();
+    expect((await put(7)).status).toBe(400);
+  });
+
   it('404s for an unknown round', async () => {
     const { app } = buildApp();
     const user = await signUp(app, 'apple-pl@example.com');
