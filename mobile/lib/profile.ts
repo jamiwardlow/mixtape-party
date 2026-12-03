@@ -1,7 +1,7 @@
 import { useApi, type ApiResult } from './client';
 import { useSession, type Profile } from './session';
 
-export type ProfileFields = Partial<Pick<Profile, 'displayName' | 'pronouns' | 'aboutMe'>>;
+export type ProfileFields = Partial<Pick<Profile, 'displayName' | 'pronouns' | 'aboutMe' | 'listenOn'>>;
 
 /**
  * The writes that change the signed-in account: profile fields and avatar (each re-reads the

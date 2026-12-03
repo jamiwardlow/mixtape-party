@@ -5,6 +5,7 @@ import { useResource } from "../lib/client";
 import { useProfile } from "../lib/profile";
 import { useSession } from "../lib/session";
 import { deviceStorage } from "../lib/storage";
+import { ListenOnChoice } from "../lib/ListenOn";
 import { phaseLabel, type RoundPhase } from "../lib/rounds";
 import {
   ErrorNote,
@@ -42,6 +43,7 @@ interface LeagueSummary {
 }
 
 const NAME_SKIPPED_KEY = "name_prompt_skipped";
+const LISTEN_ON_DISMISSED_KEY = "listen_on_prompt_dismissed";
 
 export default function Home() {
   const t = useTheme();
@@ -57,6 +59,8 @@ export default function Home() {
   const [name, setName] = useState("");
   const [nameSkipped, setNameSkipped] = useState(true);
   const [nameError, setNameError] = useState<string | null>(null);
+  // One-time "open my playlist in" prompt (#240): shown until a service is chosen or it's dismissed.
+  const [listenOnDismissed, setListenOnDismissed] = useState(true);
 
   // Session-only collapse state; undefined means "use the default".
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -70,6 +74,7 @@ export default function Home() {
 
   useEffect(() => {
     deviceStorage.get(NAME_SKIPPED_KEY).then((v) => setNameSkipped(!!v), () => {});
+    deviceStorage.get(LISTEN_ON_DISMISSED_KEY).then((v) => setListenOnDismissed(!!v), () => {});
   }, []);
 
   async function saveName() {
@@ -83,6 +88,11 @@ export default function Home() {
   function skipName() {
     setNameSkipped(true);
     void deviceStorage.set(NAME_SKIPPED_KEY, "1").catch(() => {});
+  }
+
+  function dismissListenOn() {
+    setListenOnDismissed(true);
+    void deviceStorage.set(LISTEN_ON_DISMISSED_KEY, "1").catch(() => {});
   }
 
   useEffect(() => {
@@ -109,6 +119,13 @@ export default function Home() {
           {nameError && <ErrorNote>{nameError}</ErrorNote>}
           <TapeButton title="Save name" onPress={saveName} disabled={!name.trim()} />
           <Label accessibilityRole="button" style={{ minHeight: 44, textAlign: "center", textDecorationLine: "underline" }} onPress={skipName}>Skip</Label>
+        </JCard>
+      )}
+      {profile && profile.listenOn === null && profile.displayName !== null && !listenOnDismissed && (
+        <JCard>
+          <Label>Where do you listen? We'll open your playlists there. Change it any time in My Account.</Label>
+          <ListenOnChoice />
+          <Label accessibilityRole="button" style={{ minHeight: 44, textAlign: "center", textDecorationLine: "underline" }} onPress={dismissListenOn}>Not now</Label>
         </JCard>
       )}
       <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled"

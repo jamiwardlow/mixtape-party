@@ -205,4 +205,17 @@ describe('PATCH /accounts/me pronouns and About Me (#176)', () => {
     expect((await patch(app, token, { pronouns: 5 })).status).toBe(400);
     expect((await patch(app, token, {})).status).toBe(400);
   });
+
+  it('listenOn is unset by default, round-trips, clears, and rejects other services (#240)', async () => {
+    const app = buildApp();
+    const token = await signUp(app, 'listen@example.com');
+    const me = () => request(app).get('/accounts/me').set('Authorization', `Bearer ${token}`);
+
+    expect((await me()).body.listenOn).toBeNull();
+    expect((await patch(app, token, { listenOn: 'apple_music' })).body.listenOn).toBe('apple_music');
+    expect((await me()).body.listenOn).toBe('apple_music');
+    expect((await patch(app, token, { listenOn: 'youtube_music' })).body.listenOn).toBe('youtube_music');
+    expect((await patch(app, token, { listenOn: null })).body.listenOn).toBeNull();
+    expect((await patch(app, token, { listenOn: 'bandcamp' })).status).toBe(400);
+  });
 });

@@ -26,6 +26,9 @@ ALTER TABLE accounts ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS pronouns TEXT;
 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS about_me TEXT;
 
+-- #240: which service a player opens exported playlists in; null until they choose.
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS listen_on TEXT CHECK (listen_on IN ('youtube_music', 'apple_music'));
+
 CREATE TABLE IF NOT EXISTS leagues (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,

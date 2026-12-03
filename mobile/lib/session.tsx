@@ -17,6 +17,8 @@ export interface Profile {
   /** Free text, e.g. "she/her · JAH-mee"; null when unset (#176). */
   pronouns?: string | null;
   aboutMe?: string | null;
+  /** Where the player opens playlists; null until they choose (#240). */
+  listenOn?: 'youtube_music' | 'apple_music' | null;
 }
 
 interface SessionContextValue {

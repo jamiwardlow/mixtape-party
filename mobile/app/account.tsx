@@ -1,4 +1,5 @@
 import * as ImageManipulator from 'expo-image-manipulator';
+import { ListenOnChoice } from '../lib/ListenOn';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { createElement, useEffect, useRef, useState } from 'react';
@@ -345,6 +346,11 @@ export default function Account() {
         {savingAbout ? <ReelSpinner /> : <TapeButton title="Save about you" onPress={saveAbout} />}
         {aboutSaved && <BodyText>Saved.</BodyText>}
         {aboutError && <ErrorNote>{aboutError}</ErrorNote>}
+      </JCard>
+      <JCard>
+        <HandText>Open my playlist in</HandText>
+        <Label>Where your exported playlists open. Doesn't limit which services you can use.</Label>
+        <ListenOnChoice />
       </JCard>
       <JCard>
         <HandText>Favorites</HandText>

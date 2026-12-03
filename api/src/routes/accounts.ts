@@ -165,6 +165,13 @@ export function createAccountsRouter(deps: AccountsDeps): Router {
       values.push(text || null);
       sets.push(`${column} = $${values.length}`);
     }
+    if ('listenOn' in body) {
+      if (body.listenOn !== null && body.listenOn !== 'youtube_music' && body.listenOn !== 'apple_music') {
+        return fail('listenOn must be youtube_music, apple_music or null');
+      }
+      values.push(body.listenOn);
+      sets.push(`listen_on = $${values.length}`);
+    }
     if (sets.length === 0) return fail('nothing to update');
 
     await deps.pool.query(`UPDATE accounts SET ${sets.join(', ')} WHERE id = $1`, values);
@@ -298,8 +305,9 @@ async function sendProfile(pool: Pool, accountId: string, res: Response): Promis
     avatar_updated_at: Date | null;
     pronouns: string | null;
     about_me: string | null;
+    listen_on: string | null;
   }>(
-    'SELECT id, email, display_name, avatar_updated_at, pronouns, about_me FROM accounts WHERE id = $1',
+    'SELECT id, email, display_name, avatar_updated_at, pronouns, about_me, listen_on FROM accounts WHERE id = $1',
     [accountId],
   );
   const account = accountResult.rows[0];
@@ -314,6 +322,7 @@ async function sendProfile(pool: Pool, accountId: string, res: Response): Promis
     avatarUrl: avatarUrlOf(account.id, account.avatar_updated_at),
     pronouns: account.pronouns,
     aboutMe: account.about_me,
+    listenOn: account.listen_on,
   });
 }
 

@@ -10,7 +10,7 @@ jest.mock('expo-router', () => ({
 const mockUseAppBadge = jest.fn();
 jest.mock('../../lib/pushToken', () => ({ useAppBadge: (n: number) => mockUseAppBadge(n) }));
 
-let mockProfile: { email: string; displayName?: string | null } = { email: 'ada@example.com' };
+let mockProfile: { email: string; displayName?: string | null; listenOn?: string | null } = { email: 'ada@example.com' };
 const mockRefresh = jest.fn();
 jest.mock('../../lib/storage', () => ({
   deviceStorage: { get: jest.fn(async () => null), set: jest.fn(async () => {}) },
@@ -158,5 +158,29 @@ describe('name prompt', () => {
     mockProfile = { email: 'ada@example.com', displayName: 'Ada' };
     await render(<Home />);
     expect(screen.queryByPlaceholderText('Display name')).toBeNull();
+  });
+});
+
+// #240: existing and new players with no preference get the prompt once; "Not now" is remembered.
+describe('listen-on prompt', () => {
+  it('shows for a player with no preference, offers both services, and Not now is remembered', async () => {
+    const { deviceStorage } = require('../../lib/storage');
+    mockProfile = { email: 'ada@example.com', displayName: 'Ada', listenOn: null };
+    await render(<Home />);
+
+    expect(await screen.findByLabelText('Apple Music')).toBeTruthy();
+    expect(screen.getByLabelText('YouTube Music')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Not now'));
+
+    expect(screen.queryByLabelText('Apple Music')).toBeNull();
+    expect(deviceStorage.set).toHaveBeenCalledWith('listen_on_prompt_dismissed', '1');
+  });
+
+  it('stays hidden once a service is chosen', async () => {
+    mockProfile = { email: 'ada@example.com', displayName: 'Ada', listenOn: 'apple_music' };
+    await render(<Home />);
+
+    await screen.findByText(/Office League/);
+    expect(screen.queryByText('Not now')).toBeNull();
   });
 });
