@@ -79,6 +79,8 @@ export async function linkAppleMusic(api: Api): Promise<LinkResult> {
   } catch (err) {
     console.warn('Apple Music link failed', err);
     cachedDeveloperToken = null; // may be the stale one
-    return { ok: false, error: "Couldn't link Apple Music. Try again." };
+    // ponytail: shows the raw reason so a failure is diagnosable from a screenshot; drop once linking is stable.
+    const reason = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: `Couldn't link Apple Music (${reason.slice(0, 120)}). Try again.` };
   }
 }
