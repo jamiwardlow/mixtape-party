@@ -321,11 +321,20 @@ export function createYoutubeGoogle(config: { clientId: string; clientSecret: st
     let added = 0;
     // Sequential on purpose: playlistItems.insert on one playlist rejects concurrent writes.
     for (const videoId of videoIds) {
-      const item = await call('playlistItems?part=snippet', {
-        snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } },
-      });
+      let item: Response;
+      // 409/5xx are transient write conflicts (the playlist was just created); retry before giving up on a video.
+      for (let attempt = 0; ; attempt++) {
+        item = await call('playlistItems?part=snippet', {
+          snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } },
+        });
+        if (item.ok || attempt >= 3 || !(item.status === 409 || item.status >= 500)) break;
+        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+      }
       if (item.ok) added++;
-      else if (item.status === 403) throw new Error('youtube quota or permission refused playlistItems.insert');
+      else {
+        console.error('youtube playlistItems.insert failed', videoId, item.status, await item.text().catch(() => ''));
+        if (item.status === 403) throw new Error('youtube quota or permission refused playlistItems.insert');
+      }
     }
     if (!added) throw new Error('no video could be added');
     return playlistId;
