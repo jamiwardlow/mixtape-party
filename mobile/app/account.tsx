@@ -434,7 +434,7 @@ export default function Account() {
         )}
         {deleteError && <ErrorNote>{deleteError}</ErrorNote>}
       </JCard>
-      <TapeButton title="Back" onPress={() => router.back()} variant="secondary" />
+      <TapeButton title="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} variant="secondary" />
       <LegalLinks />
       </ScrollView>
     </Screen>
