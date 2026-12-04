@@ -1,6 +1,5 @@
 import type { Pool } from 'pg';
-import { exportableServiceNames, musicServices, serviceFor } from '../adapters/registry.js';
-import type { ServiceName } from '../adapters/types.js';
+import { exportableServiceNames } from '../adapters/registry.js';
 import { buildAppleTrackIds, buildRoundExports, type PlaylistExportDeps } from '../playlistExport.js';
 import { roundSql, seasonConcludedSql } from '../roundTimeline.js';
 import { owesGuessesSql } from '../scoring.js';
@@ -208,7 +207,7 @@ const seasonConcluded: NotificationKind<{ id: string; name: string }> = {
   markSentSql: 'UPDATE leagues SET concluded_notified_at = $1 WHERE id = $2',
 };
 
-/** Tells every member guessing is open, with the playlist link when sweepPlaylists built one. */
+/** Tells every member guessing is open. One button into the app: saving the playlist (or the generic link) lives on that screen. */
 const guessingOpen: NotificationKind<DueRound> = {
   type: 'guessing_open',
   dueSql: `SELECT ${ROUND_COLUMNS} FROM rounds
@@ -216,16 +215,9 @@ const guessingOpen: NotificationKind<DueRound> = {
       AND EXISTS (SELECT 1 FROM submissions s WHERE s.round_id = rounds.id)`,
   recipients: (pool, round) => leagueMemberIds(pool, round.league_id),
   async message(round, deps) {
-    const exported = await deps.pool.query<{ service: ServiceName; playlist_external_id: string }>(
-      'SELECT service, playlist_external_id FROM round_exports WHERE round_id = $1 AND playlist_external_id IS NOT NULL AND service = ANY($2) LIMIT 1',
-      // Only services with a shareable url: an Apple row (#244) holds ids with no link to put in the email.
-      [round.id, deps.playlists ? musicServices(deps.playlists).filter((a) => a.playlistUrl).map((a) => a.service) : []],
-    );
-    const playlist = exported.rows[0];
     return {
       title: `Round ${round.round_number}: guessing is open`,
       body: `Submissions are in for "${round.theme}". Guess who submitted each track, and add the playlist to Apple Music or YouTube Music from the round.`,
-      link: playlist && deps.playlists ? serviceFor(deps.playlists, playlist.service).playlistUrl?.(playlist.playlist_external_id) : undefined,
       appLink: appLink(deps, `/round/${round.id}/guess`),
       appLinkLabel: 'Guess & save the playlist',
       data: { roundId: round.id },

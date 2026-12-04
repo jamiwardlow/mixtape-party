@@ -245,7 +245,11 @@ export default function RoundResults() {
 
   const exports = useRoundExport(roundId, results !== null);
 
-  const playlists = exports.flatMap((e) => (e.playlistUrl ? [{ ...e, playlistUrl: e.playlistUrl }] : []));
+  // A service the player can save to gets its save button instead of the generic link.
+  const [apple, setApple] = useState(false);
+  const [youtube, setYoutube] = useState(false);
+  const saves: Record<string, boolean> = { apple_music: apple, youtube_music: youtube };
+  const playlists = exports.flatMap((e) => (e.playlistUrl && !saves[e.service] ? [{ ...e, playlistUrl: e.playlistUrl }] : []));
   const problems = exports.flatMap((e) => {
     const note = exportProblem(e);
     return note ? [{ service: e.service, note }] : [];
@@ -280,8 +284,8 @@ export default function RoundResults() {
             ))}
           </JCard>
         ) : null}
-        <AddToAppleMusic roundId={roundId} />
-        <SaveToYouTube roundId={roundId} />
+        <AddToAppleMusic roundId={roundId} onShown={setApple} />
+        <SaveToYouTube roundId={roundId} onShown={setYoutube} />
         {problems.length > 0 ? (
           <JCard>
             {problems.map((problem) => (

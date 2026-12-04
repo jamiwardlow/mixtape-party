@@ -551,7 +551,7 @@ describe('runNotificationSweep', () => {
       const openEmails = (deps: ReturnType<typeof buildDeps>) =>
         deps.emailChannel.sent.filter((e) => e.payload.title.includes('guessing is open'));
 
-      it('goes once to every member, with the playlist link in the email', async () => {
+      it('goes once to every member, with one app button and no playlist link in the email', async () => {
         const roundId = await closedRound('youtube_music');
         const other = await createAccount(`other-${Math.random()}@example.com`);
         const { rows } = await testDb.pool.query<{ league_id: string }>('SELECT league_id FROM rounds WHERE id = $1', [roundId]);
@@ -563,19 +563,9 @@ describe('runNotificationSweep', () => {
 
         expect((await openRows()).rowCount).toBe(2);
         expect(openEmails(deps)).toHaveLength(2);
-        expect(openEmails(deps)[0].payload.link).toMatch(/^https:\/\/www\.youtube\.com\/watch_videos\?video_ids=/);
+        expect(openEmails(deps)[0].payload.link).toBeUndefined();
         expect(openEmails(deps)[0].payload.data).toEqual({ roundId });
         expect(openEmails(deps)[0].payload.appLink).toBe(`https://app.test/round/${roundId}/guess`);
-      });
-
-      it('sends no link when there is no playlist', async () => {
-        await closedRound('bandcamp');
-        const { deps } = playlistDeps();
-
-        await runNotificationSweep(deps);
-
-        expect(openEmails(deps)).toHaveLength(1);
-        expect(openEmails(deps)[0].payload.link).toBeUndefined();
       });
 
       it('skips rounds with no submissions and respects the email setting', async () => {

@@ -27,7 +27,7 @@ export const youtubePlaylistUrl = (id: string) => `https://music.youtube.com/pla
  * "Save to my YouTube" (#232): an opt-in Google link (or one-shot grant) that writes a private playlist into the
  * player's own library. Renders nothing unless the API says this player may use it.
  */
-export function SaveToYouTube({ roundId }: { roundId: string }) {
+export function SaveToYouTube({ roundId, onShown }: { roundId: string; onShown?: (shown: boolean) => void }) {
   const api = useApi();
   const { youtube } = useLocalSearchParams<{ youtube?: string }>();
   const [state, setState] = useState<YoutubeState | null>(null);
@@ -41,7 +41,11 @@ export function SaveToYouTube({ roundId }: { roundId: string }) {
     // After the web redirect back, `youtube` changes and the saved playlist should show.
   }, [api, roundId, youtube]);
 
-  if (!state?.enabled || state.capped && !state.playlistId) return null;
+  const shown = !!state?.enabled && !(state.capped && !state.playlistId);
+  useEffect(() => onShown?.(shown), [shown, onShown]);
+  if (!state || !shown) return null;
+  // With onShown the parent has swapped its own link for these: plain buttons, no card.
+  const variant = onShown ? undefined : 'secondary';
 
   async function save() {
     if (busy.current) return;
@@ -87,18 +91,16 @@ export function SaveToYouTube({ roundId }: { roundId: string }) {
     }
   }
 
-  return (
-    <JCard>
-      <Label>YouTube</Label>
+  const body = (
       <View style={{ gap: 8 }}>
         {state.playlistId ? (
-          <TapeButton title="Open in YouTube Music" onPress={() => Linking.openURL(youtubePlaylistUrl(state.playlistId!))} variant="secondary" />
+          <TapeButton title="Open in YouTube Music" onPress={() => Linking.openURL(youtubePlaylistUrl(state.playlistId!))} variant={variant} />
         ) : null}
         {!state.capped ? (
-          <TapeButton title={state.playlistId ? 'Save again' : 'Save to my YouTube'} onPress={save} variant="secondary" />
+          <TapeButton title={state.playlistId ? 'Save again' : 'Save to my YouTube'} onPress={save} variant={variant} />
         ) : null}
         {error ? <ErrorNote>{error}</ErrorNote> : null}
       </View>
-    </JCard>
   );
+  return onShown ? body : <JCard><Label>YouTube</Label>{body}</JCard>;
 }

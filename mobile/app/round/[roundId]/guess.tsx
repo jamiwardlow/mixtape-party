@@ -40,6 +40,8 @@ export default function GuessRound() {
   const players = data?.players ?? [];
   const setTracks = (update: (prev: Track[]) => Track[]) => setData((d) => ({ ...d, tracks: update(d.tracks) }));
   // A failure or a Bandcamp-only round leaves no link.
+  const [apple, setApple] = useState(false);
+  const [youtube, setYoutube] = useState(false);
   const playlistUrl = useRoundExport(roundId, data !== null).find((s) => s.playlistUrl)?.playlistUrl ?? null;
   // Per-track comment drafts, sent with the guess and editable (saved separately) after it. A
   // refetch seeds new tracks only: what's typed in a box survives it.
@@ -84,9 +86,9 @@ export default function GuessRound() {
     <ResourceGate label="Guess the submitters" error={error} ready={tracks !== null}>
       <Screen label="Guess the submitters">
         {favorite.error ? <ErrorNote>Couldn’t update your favorite. Try again.</ErrorNote> : null}
-        {playlistUrl ? <TapeButton title="Open playlist" onPress={() => Linking.openURL(playlistUrl)} /> : null}
+        {playlistUrl && !apple && !youtube ? <TapeButton title="Open playlist" onPress={() => Linking.openURL(playlistUrl)} /> : null}
         <FlatList keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={<><AddToAppleMusic roundId={roundId} /><SaveToYouTube roundId={roundId} /></>}
+          ListHeaderComponent={<View style={{ gap: 8 }}><AddToAppleMusic roundId={roundId} onShown={setApple} /><SaveToYouTube roundId={roundId} onShown={setYoutube} /></View>}
           data={tracks ?? []}
           keyExtractor={(item) => item.submissionId}
           ItemSeparatorComponent={Sprocket}

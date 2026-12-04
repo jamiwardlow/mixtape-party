@@ -7,7 +7,7 @@ import { useApi } from './client';
 import { ErrorNote, JCard, Label, TapeButton } from './ui';
 
 /** "Add to Apple Music" for any player who has linked (#207); the playlist is written from this device. */
-export function AddToAppleMusic({ roundId }: { roundId: string }) {
+export function AddToAppleMusic({ roundId, onShown }: { roundId: string; onShown?: (shown: boolean) => void }) {
   const api = useApi();
   const [linked, setLinked] = useState(false);
   const [playlistId, setPlaylistId] = useState<string | null>(null);
@@ -17,7 +17,10 @@ export function AddToAppleMusic({ roundId }: { roundId: string }) {
   useEffect(() => {
     if (appleMusicSupported) void appleMusicState().then((s) => setLinked(s !== 'unlinked'));
   }, []);
+  useEffect(() => onShown?.(linked), [linked, onShown]);
   if (!linked) return null;
+  // With onShown the parent has swapped its own link for these: plain buttons, no card.
+  const variant = onShown ? undefined : 'secondary';
 
   async function add(again: boolean) {
     if (busy.current) return;
@@ -29,20 +32,18 @@ export function AddToAppleMusic({ roundId }: { roundId: string }) {
     else setError(res.error);
   }
 
-  return (
-    <JCard>
-      <Label>Apple Music</Label>
+  const body = (
       <View style={{ gap: 8 }}>
         {playlistId ? (
           <>
-            <TapeButton title="Open in Apple Music" onPress={() => Linking.openURL(appleLibraryPlaylistUrl(playlistId))} variant="secondary" />
-            <TapeButton title="Not there? Add again" onPress={() => add(true)} variant="secondary" />
+            <TapeButton title="Open in Apple Music" onPress={() => Linking.openURL(appleLibraryPlaylistUrl(playlistId))} variant={variant} />
+            <TapeButton title="Not there? Add again" onPress={() => add(true)} variant={variant} />
           </>
         ) : (
-          <TapeButton title="Add to Apple Music" onPress={() => add(false)} variant="secondary" />
+          <TapeButton title="Add to Apple Music" onPress={() => add(false)} variant={variant} />
         )}
         {error ? <ErrorNote>{error}</ErrorNote> : null}
       </View>
-    </JCard>
   );
+  return onShown ? body : <JCard><Label>Apple Music</Label>{body}</JCard>;
 }
