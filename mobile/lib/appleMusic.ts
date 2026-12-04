@@ -71,11 +71,13 @@ export async function linkAppleMusic(api: Api): Promise<LinkResult> {
   try {
     const musicUserToken = await authorizeAppleMusic(token);
     if (!musicUserToken) return { ok: false, error: "Apple Music access wasn't allowed." };
-    const subscribed = await appleMusicSubscribed(musicUserToken, token);
+    // The token is fresh, so a failed check (Apple answers non-subscribers 403/401) is "not subscribed", not a failed link.
+    const subscribed = await appleMusicSubscribed(musicUserToken, token).catch(() => false);
     await deviceStorage.set(TOKEN_KEY, musicUserToken);
     await deviceStorage.set(EXPIRED_KEY, null);
     return { ok: true, subscribed };
-  } catch {
+  } catch (err) {
+    console.warn('Apple Music link failed', err);
     cachedDeveloperToken = null; // may be the stale one
     return { ok: false, error: "Couldn't link Apple Music. Try again." };
   }
