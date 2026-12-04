@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open my playlist in: options</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#FFD93D; --ink:#1A1033; --muted:#4A3F6B; --pink:#FF4F9A; --cobalt:#3D5AFE; --mint:#5EEAD4; --tang:#FF8A3D; --card:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f3efe2; font:14px/1.4 'Courier Prime',monospace; color:var(--ink); padding:24px; }
+  h1 { font:28px 'Bagel Fat One'; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; max-width:760px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:20px; }
+  .bar b { margin-right:4px; }
+  .bar button { font:700 13px 'Courier Prime'; border:3px solid var(--ink); background:#fff; border-radius:99px; padding:4px 12px; cursor:pointer; }
+  .bar button.on { background:var(--ink); color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:28px; align-items:start; }
+  .opt h2 { font:700 15px 'Courier Prime'; margin:0 0 2px; }
+  .opt p.why { margin:0 0 10px; color:var(--muted); font-size:13px; }
+  .phone { background:var(--bg); border:3px solid var(--ink); border-radius:28px; padding:16px; }
+  .card { background:var(--card); border:3px solid var(--ink); border-radius:20px; box-shadow:4px 4px 0 var(--ink); padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .title { font:20px 'Bagel Fat One'; transform:rotate(-2deg); transform-origin:left; }
+  .label { color:var(--muted); font-size:13px; }
+  .btn { font:700 14px 'Courier Prime'; border:3px solid var(--ink); border-radius:99px; padding:10px 16px; background:var(--pink); color:var(--ink); box-shadow:3px 3px 0 var(--ink); cursor:pointer; text-align:center; }
+  .btn.sec { background:#fff; }
+  .btn.sm { padding:4px 12px; font-size:12px; box-shadow:2px 2px 0 var(--ink); }
+  .link { background:none; border:0; font:700 12px 'Courier Prime'; text-decoration:underline; color:var(--muted); cursor:pointer; padding:0; }
+  .badge { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border:3px solid var(--ink); border-radius:12px; font:700 12px 'Courier Prime'; color:#fff; flex:none; }
+  .apple { background:#FA243C; } .yt { background:#E00; }
+  .row { display:flex; align-items:center; gap:10px; }
+  .grow { flex:1; min-width:0; }
+  .name { font-weight:700; }
+  .pill { display:inline-block; font:700 11px 'Courier Prime'; border:2px solid var(--ink); border-radius:99px; padding:1px 8px; background:var(--mint); }
+  .pill.warn { background:var(--tang); } .pill.off { background:#fff; }
+  .radio { width:22px; height:22px; border:3px solid var(--ink); border-radius:50%; flex:none; background:#fff; }
+  .radio.on { background:var(--pink); box-shadow:inset 0 0 0 3px #fff; }
+  .svc { border:3px solid var(--ink); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:8px; cursor:pointer; background:#fff; }
+  .svc.sel { background:#FFF3B8; box-shadow:3px 3px 0 var(--ink); }
+  .seg { display:flex; border:3px solid var(--ink); border-radius:99px; overflow:hidden; }
+  .seg div { flex:1; text-align:center; padding:8px 4px; font-weight:700; cursor:pointer; background:#fff; }
+  .seg div.sel { background:var(--pink); }
+  .seg div + div { border-left:3px solid var(--ink); }
+  .hr { border-top:2px dashed var(--ink); opacity:.3; margin:2px 0; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<h1>Open my playlist in</h1>
+<p class="sub">Four takes on the account section. Same data and actions as today (pick a service, link or unlink Apple Music and YouTube); only the layout changes. Use the switches to see each option in different link states.</p>
+
+<div class="bar">
+  <b>Apple Music:</b>
+  <button data-a="linked" class="on">linked</button><button data-a="unlinked">not linked</button><button data-a="expired">needs reconnect</button>
+  <b style="margin-left:12px">YouTube:</b>
+  <button data-y="linked" class="on">linked</button><button data-y="unlinked">not linked</button>
+</div>
+
+<div class="grid" id="root"></div>
+
+<script>
+const S = { a:'linked', y:'linked', pick:'apple' };
+const badge = (k) => k==='apple' ? '<span class="badge apple">AM</span>' : '<span class="badge yt">YT</span>';
+const NAME = { apple:'Apple Music', yt:'YouTube Music' };
+const st = (k) => k==='apple' ? S.a : S.y;
+const pill = (k) => { const s = st(k); return s==='linked' ? '<span class="pill">linked</span>' : s==='expired' ? '<span class="pill warn">reconnect</span>' : '<span class="pill off">not linked</span>'; };
+const action = (k, sm=true) => { const s = st(k);
+  return s==='linked' ? `<button class="link">Unlink</button>` : `<button class="btn sm">${s==='expired'?'Reconnect':'Link'}</button>`; };
+const sel = (k) => S.pick===k;
+const wrap = (t, why, body) => `<div class="opt"><h2>${t}</h2><p class="why">${why}</p><div class="phone"><div class="card"><div class="title">Open my playlist in</div>${body}</div></div></div>`;
+
+function current() { // today's layout, for comparison
+  const blk = (k, txt) => `<div class="hr"></div><div>${txt}</div>${st(k)==='linked' ? '<div class="btn sec">Unlink '+NAME[k].split(' ')[0]+' Music</div>' : '<div class="btn">Link '+NAME[k]+'</div>'}`;
+  return wrap('Today', 'For reference: picker, then a status line and button per service. Five or six full-width buttons.',
+   `<div class="label">Where your exported playlists open. Doesn't limit which services you can use.</div>
+    <div class="btn ${sel('apple')?'':'sec'}">Apple Music</div><div class="btn ${sel('yt')?'':'sec'}">YouTube Music</div>
+    ${blk('apple', st('apple')==='linked'?'Apple Music is linked on this device.':st('apple')==='expired'?'Apple Music needs reconnecting.':'Apple Music is not linked.')}
+    ${blk('yt', st('yt')==='linked'?'YouTube is linked, so you can save playlists to your account.':'YouTube is not linked.')}`);
+}
+function A() {
+  const row = (k) => `<div class="svc ${sel(k)?'sel':''}" data-pick="${k}">
+    <div class="row">${badge(k)}<div class="grow"><div class="name">${NAME[k]}</div>${pill(k)}</div><div class="radio ${sel(k)?'on':''}"></div></div>
+    <div class="row" style="justify-content:space-between"><span class="label">${st(k)==='linked'?(!sel(k)?'Ready to use.':k==='apple'?'Playlists open here; add to Apple Music in one tap.':'Playlists open here; save them to your account.'):'Link it to save playlists in one tap.'}</span>${action(k)}</div></div>`;
+  return wrap('A. One card per service', 'Choice, status and link action live together. Tap a card to choose it. Five elements per service collapse to one block.',
+    `<div class="label">Tap the one you want playlists to open in.</div>${row('apple')}${row('yt')}`);
+}
+function B() {
+  return wrap('B. Segmented picker + status list', 'Choice is a single control. Linking becomes a quiet status list below, so it reads as setup, not as a second choice.',
+    `<div class="label">Where your exported playlists open.</div>
+     <div class="seg"><div class="${sel('apple')?'sel':''}" data-pick="apple">Apple Music</div><div class="${sel('yt')?'sel':''}" data-pick="yt">YouTube Music</div></div>
+     <div class="hr"></div>
+     <div class="label"><b>Accounts</b></div>
+     ${['apple','yt'].map(k=>`<div class="row">${badge(k)}<div class="grow"><div class="name">${NAME[k]}</div></div>${pill(k)}${action(k)}</div>`).join('')}`);
+}
+function C() {
+  const pickedLinked = st(S.pick==='apple'?'apple':'yt')==='linked';
+  const k = S.pick;
+  return wrap('C. Radio list, link only if needed', 'Minimal: a plain radio list. Linking only appears as a button on the chosen service when it is not linked; unlinking moves under a small link.',
+    `<div class="label">Where your exported playlists open.</div>
+     ${['apple','yt'].map(x=>`<div class="row" data-pick="${x}" style="cursor:pointer"><div class="radio ${sel(x)?'on':''}"></div>${badge(x)}<div class="grow"><div class="name">${NAME[x]}</div>${st(x)!=='linked'&&sel(x)?'<span class="label">Not linked yet</span>':''}</div></div>`).join('')}
+     ${pickedLinked ? '' : `<div class="btn">${st(k)==='expired'?'Reconnect':'Link'} ${NAME[k]}</div>`}
+     <div class="hr"></div>
+     <div class="label">Linked: ${['apple','yt'].filter(x=>st(x)==='linked').map(x=>NAME[x]).join(', ')||'none'} · <button class="link">Manage links</button></div>`);
+}
+function D() {
+  const k = S.pick, linked = st(k)==='linked';
+  return wrap('D. Summary line, tap to change', 'The settled state is one sentence and one small button. Everything else appears only when you tap Change.',
+    `<div class="row">${badge(k)}<div class="grow"><div class="name">${NAME[k]}</div><div class="label">${linked?'Linked. Playlists open here.':st(k)==='expired'?'Needs reconnecting.':'Not linked yet.'}</div></div><button class="btn sm sec" onclick="this.closest('.card').querySelector('.more').classList.toggle('hide')">Change</button></div>
+     ${linked?'':`<div class="btn">${st(k)==='expired'?'Reconnect':'Link'} ${NAME[k]}</div>`}
+     <div class="more hide" style="display:flex;flex-direction:column;gap:8px">
+       <div class="hr"></div>
+       <div class="seg"><div class="${sel('apple')?'sel':''}" data-pick="apple">Apple Music</div><div class="${sel('yt')?'sel':''}" data-pick="yt">YouTube Music</div></div>
+       <div class="label">${['apple','yt'].map(x=>`${NAME[x]}: ${st(x)}`).join(' · ')}</div>
+       <button class="link" style="text-align:left">Unlink ${NAME[k]}</button>
+     </div>`);
+}
+function render() {
+  document.getElementById('root').innerHTML = [current(), A(), B(), C(), D()].join('');
+}
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-pick]'); if (p) { S.pick = p.dataset.pick; render(); }
+  const a = e.target.closest('[data-a]'); if (a) { S.a = a.dataset.a; document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on', b===a)); render(); }
+  const y = e.target.closest('[data-y]'); if (y) { S.y = y.dataset.y; document.querySelectorAll('[data-y]').forEach(b=>b.classList.toggle('on', b===y)); render(); }
+});
+render();
+</script>
+</body>
+</html>
