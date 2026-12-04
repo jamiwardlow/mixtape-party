@@ -113,6 +113,7 @@ export function createCommentsRouter(deps: CommentsDeps): Router {
           title: `${target.name ?? 'Someone'} replied to your ${notifyId ? 'reply' : 'comment'}`,
           body: parsed.body,
           link: focusLink(target.round_id, focus),
+          linkLabel: 'Go to round',
           data: { roundId: target.round_id, screen: 'results', focus },
         },
         { roundId: target.round_id, leagueId: target.league_id },

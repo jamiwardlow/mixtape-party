@@ -5,6 +5,8 @@ export interface NotificationPayload {
   body: string;
   /** Optional URL; emailed under the body. Push ignores it. */
   link?: string;
+  /** Email button text for `link`; defaults to "Open playlist". */
+  linkLabel?: string;
   /** Optional link to the app itself; emailed under `link`. Push ignores it. */
   appLink?: string;
   /** Email button text for `appLink`; defaults to "Open Mixtape Party". */

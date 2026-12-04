@@ -18,6 +18,9 @@ describe('renderEmail', () => {
   it('uses a custom appLink label when given', () => {
     expect(renderEmail({ title: 't', body: 'b', appLink: 'https://x.test/a', appLinkLabel: 'Sign in' }).html).toContain('>Sign in</a>');
   });
+  it('uses a custom link label when given', () => {
+    expect(renderEmail({ title: 't', body: 'b', link: 'https://x.test/a', linkLabel: 'Go to round' }).html).toContain('>Go to round</a>');
+  });
   it('keeps a plain-text part', () => {
     expect(text).toBe('See https://x.test/a?b=1\nbye\n\nhttps://x.test/p\n\nhttps://x.test/app');
   });
