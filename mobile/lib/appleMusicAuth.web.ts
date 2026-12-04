@@ -11,13 +11,23 @@ let loading: Promise<MusicKitGlobal> | null = null;
 
 function loadMusicKit(): Promise<MusicKitGlobal> {
   const w = globalThis as unknown as { MusicKit?: MusicKitGlobal };
-  if (w.MusicKit) return Promise.resolve(w.MusicKit);
+  const ready = () => typeof w.MusicKit?.configure === 'function';
+  if (ready()) return Promise.resolve(w.MusicKit!);
   loading ??= new Promise((resolve, reject) => {
-    document.addEventListener('musickitloaded', () => resolve(w.MusicKit!), { once: true });
+    // window.MusicKit can exist as a stub with no configure() before the SDK finishes; wait until it's real.
+    const poll = setInterval(() => ready() && (clearInterval(poll), resolve(w.MusicKit!)), 50);
+    setTimeout(() => {
+      clearInterval(poll);
+      if (!ready()) {
+        loading = null;
+        reject(new Error('MusicKit JS did not initialise'));
+      }
+    }, 15000);
     const s = document.createElement('script');
     s.src = SDK;
     s.async = true;
     s.onerror = () => {
+      clearInterval(poll);
       loading = null; // allow a retry
       reject(new Error('MusicKit JS failed to load'));
     };
