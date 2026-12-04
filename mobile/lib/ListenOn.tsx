@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { appleMusicSupported } from './appleMusicAuth';
 import { appleMusicState, linkAppleMusic, unlinkAppleMusic, warmAppleMusic, type AppleMusicState } from './appleMusic';
 import { useApi } from './client';
 import { useProfile } from './profile';
@@ -18,17 +19,37 @@ const SERVICES: { value: ListenOn; title: string }[] = [
  * Picks the service a player opens playlists in. Shared by the one-time prompt on Home and the
  * Settings row; the caller supplies the framing text.
  *
- * ponytail: choosing only saves the preference. Apple linking is its own row (AppleMusicLink);
- * YouTube linking (#232) is not built yet.
+ * Choosing Apple Music also links it (unless this device is already linked), straight from the press
+ * so web keeps its user gesture. The preference is saved even if linking fails or is declined:
+ * unlinked falls back to the original service, with the Settings row to reconnect (#206).
+ * ponytail: YouTube linking (#232) is not built yet.
  */
-export function ListenOnChoice({ onChosen }: { onChosen?: () => void }) {
+export function ListenOnChoice({ onChosen, onLinked }: { onChosen?: () => void; onLinked?: () => void }) {
+  const api = useApi();
   const { profile, update } = useProfile();
   const [error, setError] = useState<string | null>(null);
+  const [linked, setLinked] = useState<AppleMusicState | null>(null);
+
+  useEffect(() => {
+    if (!appleMusicSupported) return;
+    void appleMusicState({ verify: api }).then(setLinked, () => setLinked('unlinked'));
+    void warmAppleMusic(api).catch(() => {});
+  }, []);
 
   async function choose(value: ListenOn) {
     setError(null);
+    let linkError: string | null = null;
+    // No await before this: web's MusicKit popup needs the press's user gesture. `linked` is null until the mount check lands.
+    if (value === 'apple_music' && appleMusicSupported && linked !== 'linked') {
+      const link = await linkAppleMusic(api);
+      if (link.ok) {
+        setLinked('linked');
+        onLinked?.();
+      } else linkError = link.error;
+    }
     const res = await update({ listenOn: value }, "Couldn't save that. Try again.");
     if (!res.ok) return setError(res.status === 0 ? "Couldn't reach the server. Try again." : res.error);
+    if (linkError) return setError(`${linkError} Apple Music is still your choice; link it from My Account.`);
     onChosen?.();
   }
 

@@ -132,6 +132,7 @@ function LeagueGroup({ title, empty, leagues }: { title: string; empty: string; 
 }
 
 export default function Account() {
+  const [linkEpoch, setLinkEpoch] = useState(0); // remounts AppleMusicLink after ListenOnChoice links
   const { signOut } = useSession();
   const profileActions = useProfile();
   const { profile, update } = profileActions;
@@ -351,8 +352,8 @@ export default function Account() {
       <JCard>
         <HandText>Open my playlist in</HandText>
         <Label>Where your exported playlists open. Doesn't limit which services you can use.</Label>
-        <ListenOnChoice />
-        {appleMusicSupported && <AppleMusicLink />}
+        <ListenOnChoice onLinked={() => setLinkEpoch((n) => n + 1)} />
+        {appleMusicSupported && <AppleMusicLink key={linkEpoch} />}
       </JCard>
       <JCard>
         <HandText>Favorites</HandText>
