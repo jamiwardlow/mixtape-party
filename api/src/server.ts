@@ -1,5 +1,5 @@
 import { createApp } from './app.js';
-import { createYoutubePlaylistWriter } from './routes/youtubeExport.js';
+import { createYoutubeGoogle } from './routes/youtubeExport.js';
 import { createAppleIdentityVerifier, createAppleTokenExchange } from './routes/appleAuth.js';
 import { createGoogleTokenExchange } from './routes/googleAuth.js';
 import { createPool } from './db/pool.js';
@@ -72,7 +72,7 @@ const youtubeExport =
         clientId: googleClientId!,
         redirectUri: youtubeRedirectUri,
         allowedEmails: youtubeEmails === '*' ? null : (youtubeEmails ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
-        createPlaylist: createYoutubePlaylistWriter({ clientId: googleClientId!, clientSecret: googleClientSecret!, redirectUri: youtubeRedirectUri }),
+        ...createYoutubeGoogle({ clientId: googleClientId!, clientSecret: googleClientSecret!, redirectUri: youtubeRedirectUri }),
       }
     : undefined;
 

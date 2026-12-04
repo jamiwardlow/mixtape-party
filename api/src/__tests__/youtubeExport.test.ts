@@ -121,3 +121,77 @@ describe('Save to my YouTube (#232)', () => {
     expect((await request(app).post(`/rounds/${roundId}/youtube/start`).set(auth(token)).send({})).status).toBe(429);
   });
 });
+
+describe('Linking YouTube (#232)', () => {
+  async function link(app: Express, token: string, code = 'lc') {
+    const start = await request(app).post('/youtube/link/start').set(auth(token)).send({});
+    expect(start.status).toBe(200);
+    const hop = await request(app).get(new URL(start.body.url).pathname + new URL(start.body.url).search);
+    const cookie = (hop.headers['set-cookie'] as unknown as string[])[0].split(';')[0];
+    const state = new URL(hop.headers.location).searchParams.get('state')!;
+    const cb = await request(app).get('/auth/youtube/callback').query({ code, state }).set('Cookie', cookie);
+    return { hop, cb };
+  }
+
+  it('asks Google for offline access, stores the refresh token sealed, and reports linked', async () => {
+    const { app, token, youtubeLink } = await setup(null);
+    expect((await request(app).get('/youtube/link').set(auth(token))).body).toEqual({ enabled: true, linked: false });
+    const { hop, cb } = await link(app, token);
+    const url = new URL(hop.headers.location);
+    expect(url.searchParams.get('access_type')).toBe('offline');
+    expect(url.searchParams.get('prompt')).toBe('consent');
+    expect(cb.headers.location).toBe('https://app.test/account?youtubeLink=ok');
+    expect(youtubeLink.exchanged).toEqual(['lc']);
+    const { rows } = await testDb.pool.query('SELECT refresh_token_sealed FROM youtube_links');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].refresh_token_sealed).not.toContain('refresh-for-lc');
+    expect((await request(app).get('/youtube/link').set(auth(token))).body).toEqual({ enabled: true, linked: true });
+  });
+
+  it('is closed to players off the allow-list', async () => {
+    const { app, token } = await setup([]);
+    expect((await request(app).post('/youtube/link/start').set(auth(token)).send({})).status).toBe(404);
+    expect((await request(app).get('/youtube/link').set(auth(token))).body).toEqual({ enabled: false, linked: false });
+  });
+
+  it('saves with the stored token, no consent screen', async () => {
+    const { app, roundId, token, youtubeCreated } = await setup(null);
+    await link(app, token);
+    expect((await request(app).get(`/rounds/${roundId}/youtube`).set(auth(token))).body.linked).toBe(true);
+    const res = await request(app).post(`/rounds/${roundId}/youtube/save`).set(auth(token));
+    expect(res.status).toBe(200);
+    expect(youtubeCreated[0].refreshToken).toBe('refresh-for-lc');
+    expect((await request(app).get(`/rounds/${roundId}/youtube`).set(auth(token))).body.playlistId).toBe('PLfake');
+  });
+
+  it('drops the link and asks to relink when Google has revoked the grant', async () => {
+    const { app, roundId, token, youtubeLink } = await setup(null);
+    await link(app, token);
+    youtubeLink.revokeGrants = true;
+    expect((await request(app).post(`/rounds/${roundId}/youtube/save`).set(auth(token))).status).toBe(409);
+    expect((await request(app).get('/youtube/link').set(auth(token))).body.linked).toBe(false);
+  });
+
+  it('refuses to save without a link', async () => {
+    const { app, roundId, token } = await setup(null);
+    expect((await request(app).post(`/rounds/${roundId}/youtube/save`).set(auth(token))).status).toBe(409);
+  });
+
+  it('unlinks, revoking at Google', async () => {
+    const { app, token, youtubeLink } = await setup(null);
+    await link(app, token);
+    expect((await request(app).delete('/youtube/link').set(auth(token))).status).toBe(204);
+    expect(youtubeLink.revoked).toEqual(['refresh-for-lc']);
+    expect((await request(app).get('/youtube/link').set(auth(token))).body.linked).toBe(false);
+  });
+
+  it('reports a cancelled link', async () => {
+    const { app, token } = await setup(null);
+    const start = await request(app).post('/youtube/link/start').set(auth(token)).send({});
+    const hop = await request(app).get(new URL(start.body.url).pathname + new URL(start.body.url).search);
+    const cookie = (hop.headers['set-cookie'] as unknown as string[])[0].split(';')[0];
+    const state = new URL(hop.headers.location).searchParams.get('state')!;
+    const cb = await request(app).get('/auth/youtube/callback').query({ error: 'access_denied', state }).set('Cookie', cookie);
+    expect(cb.headers.location).toBe('https://app.test/account?youtubeLink=cancelled');
+  });
+});

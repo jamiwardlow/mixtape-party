@@ -81,17 +81,17 @@ export function verifyStateToken(
 }
 
 /**
- * State for the optional YouTube grant (#232). Carries the account and round so the callback needs no
+ * State for the optional YouTube grant (#232). Carries the account and round (null when linking the account rather than saving a round) so the callback needs no
  * session, and `purpose` so a sign-in state can never be replayed here nor this one at the sign-in callback.
  */
-export function signYoutubeState(nonce: string, accountId: string, roundId: string, native: boolean, secret: string): string {
+export function signYoutubeState(nonce: string, accountId: string, roundId: string | null, native: boolean, secret: string): string {
   return signPayload({ purpose: 'youtube', nonce, accountId, roundId, native }, secret, OAUTH_STATE_TTL_MS);
 }
 
 export function verifyYoutubeState(
   token: string,
   secret: string,
-): { nonce: string; accountId: string; roundId: string; native: boolean } | null {
-  const p = verifyPayload<{ purpose?: string; nonce: string; accountId: string; roundId: string; native: boolean }>(token, secret);
-  return p?.purpose === 'youtube' ? { nonce: p.nonce, accountId: p.accountId, roundId: p.roundId, native: p.native === true } : null;
+): { nonce: string; accountId: string; roundId: string | null; native: boolean } | null {
+  const p = verifyPayload<{ purpose?: string; nonce: string; accountId: string; roundId: string | null; native: boolean }>(token, secret);
+  return p?.purpose === 'youtube' ? { nonce: p.nonce, accountId: p.accountId, roundId: p.roundId ?? null, native: p.native === true } : null;
 }

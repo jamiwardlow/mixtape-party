@@ -19,21 +19,23 @@ export function youtubeResultMessage(result: string | null | undefined): string 
   return result ? (MESSAGES[result] ?? null) : null;
 }
 
+type YoutubeState = { enabled: boolean; linked?: boolean; playlistId: string | null; capped: boolean };
+
 export const youtubePlaylistUrl = (id: string) => `https://music.youtube.com/playlist?list=${encodeURIComponent(id)}`;
 
 /**
- * "Save to my YouTube" (#232): an opt-in Google grant that writes a private playlist into the
- * player's own library, once. Renders nothing unless the API says this player may use it.
+ * "Save to my YouTube" (#232): an opt-in Google link (or one-shot grant) that writes a private playlist into the
+ * player's own library. Renders nothing unless the API says this player may use it.
  */
 export function SaveToYouTube({ roundId }: { roundId: string }) {
   const api = useApi();
   const { youtube } = useLocalSearchParams<{ youtube?: string }>();
-  const [state, setState] = useState<{ enabled: boolean; playlistId: string | null; capped: boolean } | null>(null);
+  const [state, setState] = useState<YoutubeState | null>(null);
   const [error, setError] = useState<string | null>(youtubeResultMessage(youtube));
   const busy = useRef(false);
 
   useEffect(() => {
-    void api<{ enabled: boolean; playlistId: string | null; capped: boolean }>(`/rounds/${roundId}/youtube`).then((res) => {
+    void api<YoutubeState>(`/rounds/${roundId}/youtube`).then((res) => {
       if (res.ok) setState(res.data);
     });
     // After the web redirect back, `youtube` changes and the saved playlist should show.
@@ -45,6 +47,18 @@ export function SaveToYouTube({ roundId }: { roundId: string }) {
     if (busy.current) return;
     busy.current = true;
     setError(null);
+    if (state?.linked) {
+      const saved = await api(`/rounds/${roundId}/youtube/save`, { method: 'POST' });
+      busy.current = false;
+      if (saved.ok) {
+        const again = await api<YoutubeState>(`/rounds/${roundId}/youtube`);
+        if (again.ok) setState(again.data);
+        return;
+      }
+      if (saved.status === 409) setState({ ...state, linked: false }); // Google dropped the grant: fall back to consent
+      setError(saved.status === 429 ? MESSAGES.capped : saved.status === 409 ? 'YouTube needs linking again. Tap save to reconnect.' : saved.error);
+      return;
+    }
     const native = Platform.OS !== 'web';
     const res = await api<{ url: string }>(`/rounds/${roundId}/youtube/start`, { method: 'POST', body: { native } });
     if (!res.ok) {
@@ -62,7 +76,7 @@ export function SaveToYouTube({ roundId }: { roundId: string }) {
         const outcome = new URLSearchParams(result.url.split('#')[1] ?? '').get('result');
         setError(youtubeResultMessage(outcome));
         if (outcome === 'ok') {
-          const again = await api<{ enabled: boolean; playlistId: string | null; capped: boolean }>(`/rounds/${roundId}/youtube`);
+          const again = await api<YoutubeState>(`/rounds/${roundId}/youtube`);
           if (again.ok) setState(again.data);
         }
       }

@@ -25,7 +25,7 @@ export default function Privacy() {
           title: 'Who else handles it',
           body: [
             'Google: if you choose “Continue with Google”, Google tells us your email address and name.',
-            'YouTube: if you tap “Save to my YouTube”, we ask Google for permission to manage your YouTube account and use it once to create a private playlist of the round’s tracks in your library. We don’t store that permission, read anything else from your account, or share it with anyone.',
+            'YouTube: if you link YouTube (from “Open my playlist in” or My Account), we ask Google for permission to manage your YouTube account and keep an encrypted token so “Save to my YouTube” can create private playlists of a round’s tracks in your library. We use it only for that, never read anything else from your account, and never share it. Unlink in My Account to delete the token and revoke the permission at Google; you can also revoke it any time at myaccount.google.com/permissions.',
             'Apple: if you choose “Continue with Apple”, Apple tells us your email address (possibly a private relay address) and, the first time, your name.',
             'Resend sends our emails (sign-in links, password resets, reminders).',
             'Expo delivers push notifications to your device.',

@@ -18,6 +18,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
+  useLocalSearchParams: () => ({}),
 }));
 
 jest.mock('../../lib/session', () => ({

@@ -6,6 +6,7 @@ import { AppleMusicAdapter } from '../adapters/appleMusicAdapter.js';
 import { FakeBandcampAdapter, FakeMusicServiceAdapter } from '../adapters/fakeAdapter.js';
 import { FakeEmailChannel, FakePushChannel } from '../notifications/fakeChannels.js';
 import type { GoogleProfile } from '../routes/googleAuth.js';
+import { YoutubeGrantRevoked, type YoutubeGrant } from '../routes/youtubeExport.js';
 
 /** In-memory stand-in for Google's token endpoint: hand it a code, get back the profile it maps to. */
 export class FakeGoogleTokenExchange {
@@ -42,7 +43,8 @@ export function buildApp(
   const googleTokenExchange = new FakeGoogleTokenExchange();
   const appleTokenExchange = new FakeAppleTokenExchange();
   // Off unless a test opts in with youtubeAllowedEmails (null = everyone).
-  const youtubeCreated: { code: string; title: string; videoIds: string[] }[] = [];
+  const youtubeCreated: { code?: string; refreshToken?: string; title: string; videoIds: string[] }[] = [];
+  const youtubeLink = { exchanged: [] as string[], revoked: [] as string[], revokeGrants: false };
   const youtubeExport =
     youtubeAllowedEmails === undefined
       ? undefined
@@ -50,9 +52,17 @@ export function buildApp(
           clientId: 'test-google-client-id',
           redirectUri: 'https://api.test/auth/youtube/callback',
           allowedEmails: youtubeAllowedEmails,
-          createPlaylist: async (code: string, playlist: { title: string; videoIds: string[] }) => {
-            youtubeCreated.push({ code, ...playlist });
+          createPlaylist: async (grant: YoutubeGrant, playlist: { title: string; videoIds: string[] }) => {
+            if ('refreshToken' in grant && youtubeLink.revokeGrants) throw new YoutubeGrantRevoked();
+            youtubeCreated.push({ ...grant, ...playlist });
             return 'PLfake';
+          },
+          exchangeCode: async (code: string) => {
+            youtubeLink.exchanged.push(code);
+            return `refresh-for-${code}`;
+          },
+          revoke: async (token: string) => {
+            youtubeLink.revoked.push(token);
           },
         };
   const app = createApp({
@@ -77,7 +87,7 @@ export function buildApp(
     reportEmail: 'owner@app.test',
     sweepSecret: sweepSecret ?? undefined,
   });
-  return { app, youtubeMusicAdapter, bandcampAdapter, pushChannel, emailChannel, googleTokenExchange, appleTokenExchange, youtubeCreated };
+  return { app, youtubeMusicAdapter, bandcampAdapter, pushChannel, emailChannel, googleTokenExchange, appleTokenExchange, youtubeCreated, youtubeLink };
 }
 
 export async function signUp(app: Express, email: string) {

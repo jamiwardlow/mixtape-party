@@ -12,6 +12,15 @@ jest.mock('../appleMusic', () => ({
   unlinkAppleMusic: jest.fn(),
   warmAppleMusic: async () => {},
 }));
+let mockYt = { enabled: false, linked: false };
+const mockLinkYt = jest.fn();
+jest.mock('../youtubeLink', () => ({
+  youtubeLinkStatus: async () => mockYt,
+  linkYoutube: (...a: unknown[]) => mockLinkYt(...a),
+  unlinkYoutube: jest.fn(),
+  youtubeLinkMessage: () => null,
+}));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}) }));
 jest.mock('../client', () => ({ useApi: () => jest.fn() }));
 jest.mock('../profile', () => ({ useProfile: () => ({ profile: { listenOn: null }, update: mockUpdate }) }));
 
@@ -19,6 +28,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockState = 'unlinked';
   mockLink.mockResolvedValue({ ok: true, subscribed: true });
+  mockYt = { enabled: false, linked: false };
+  mockLinkYt.mockResolvedValue({ ok: true });
 });
 
 describe('ListenOnChoice', () => {
@@ -45,5 +56,29 @@ describe('ListenOnChoice', () => {
     await fireEvent.press(screen.getByText('Apple Music'));
     expect(await screen.findByText(/still your choice/)).toBeTruthy();
     expect(mockUpdate).toHaveBeenCalledWith({ listenOn: 'apple_music' }, expect.any(String));
+  });
+
+  it('choosing YouTube Music saves the choice, then links an allowed, unlinked player', async () => {
+    mockYt = { enabled: true, linked: false };
+    await render(<ListenOnChoice />);
+    await fireEvent.press(await screen.findByText('YouTube Music'));
+    await waitFor(() => expect(mockLinkYt).toHaveBeenCalledTimes(1));
+    expect(mockUpdate).toHaveBeenCalledWith({ listenOn: 'youtube_music' }, expect.any(String));
+    expect(mockUpdate.mock.invocationCallOrder[0]).toBeLessThan(mockLinkYt.mock.invocationCallOrder[0]);
+  });
+
+  it("doesn't link YouTube for a player who can't, or who already has", async () => {
+    await render(<ListenOnChoice />);
+    await fireEvent.press(await screen.findByText('YouTube Music'));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    expect(mockLinkYt).not.toHaveBeenCalled();
+  });
+
+  it('keeps the choice but says so when the YouTube link is declined', async () => {
+    mockYt = { enabled: true, linked: false };
+    mockLinkYt.mockResolvedValue({ ok: false, error: 'No access.' });
+    await render(<ListenOnChoice />);
+    await fireEvent.press(await screen.findByText('YouTube Music'));
+    expect(await screen.findByText(/YouTube Music is still your choice/)).toBeTruthy();
   });
 });

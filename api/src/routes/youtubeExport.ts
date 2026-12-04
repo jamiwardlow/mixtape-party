@@ -3,11 +3,18 @@ import { Router } from 'express';
 import { OAUTH_STATE_TTL_MS, signYoutubeState, timingSafeStringEqual, verifyYoutubeState } from '../auth.js';
 import { loadRound } from '../rounds.js';
 import { gateError } from '../visibility.js';
+import { open, seal } from '../secretBox.js';
 import { requireAuth, type AccountsDeps, type AuthedRequest } from './accounts.js';
 import { readCookie } from './googleAuth.js';
 
+/** What proves the player's consent: a fresh authorization code (one-shot save) or a linked account's refresh token. */
+export type YoutubeGrant = { code: string } | { refreshToken: string };
+
+/** Google says the linked account's grant is gone (revoked, or unused for six months). */
+export class YoutubeGrantRevoked extends Error {}
+
 /** Writes the round's tracks into the consenting Google account's YouTube library; returns the playlist id. */
-export type YoutubeCreatePlaylist = (code: string, playlist: { title: string; videoIds: string[] }) => Promise<string>;
+export type YoutubeCreatePlaylist = (grant: YoutubeGrant, playlist: { title: string; videoIds: string[] }) => Promise<string>;
 
 export interface YoutubeExportConfig {
   clientId: string;
@@ -17,6 +24,10 @@ export interface YoutubeExportConfig {
    *  scope only 100 accounts can ever grant it, so the caller decides when null is safe. */
   allowedEmails: string[] | null;
   createPlaylist: YoutubeCreatePlaylist;
+  /** Swaps the code from a link flow (asked for offline access) for the refresh token to keep. */
+  exchangeCode: (code: string) => Promise<string>;
+  /** Tells Google to drop the grant; best effort. */
+  revoke: (refreshToken: string) => Promise<void>;
 }
 
 export interface YoutubeExportDeps extends AccountsDeps {
@@ -41,11 +52,52 @@ async function enabledFor(deps: YoutubeExportDeps, accountId: string): Promise<Y
   return rows[0] && config.allowedEmails.includes(rows[0].email.toLowerCase()) ? config : null;
 }
 
+async function isLinked(deps: YoutubeExportDeps, accountId: string): Promise<boolean> {
+  const { rowCount } = await deps.pool.query('SELECT 1 FROM youtube_links WHERE account_id = $1', [accountId]);
+  return !!rowCount;
+}
+
 async function savedToday(deps: YoutubeExportDeps): Promise<number> {
   const { rows } = await deps.pool.query<{ n: string }>(
     "SELECT count(*) AS n FROM youtube_library_playlists WHERE created_at > now() - interval '1 day'",
   );
   return Number(rows[0].n);
+}
+
+type SaveResult = 'ok' | 'failed' | 'capped' | 'revoked';
+
+/** Everything after consent, shared by the one-shot callback and the linked save: re-checks the gates, writes the playlist, remembers it. */
+async function savePlaylist(deps: YoutubeExportDeps, config: YoutubeExportConfig, accountId: string, roundId: string, grant: YoutubeGrant): Promise<SaveResult> {
+  // Re-checked here rather than trusted from the state: the window could have been open for ten minutes.
+  const round = await loadRound(deps.pool, roundId);
+  if (!round || (await gateError(deps.pool, accountId, round, 'guessing')) || !(await enabledFor(deps, accountId))) return 'failed';
+  if ((await savedToday(deps)) >= YOUTUBE_DAILY_CAP) return 'capped';
+
+  // The ids the results screen's export already matched (#215): no search.list, so no extra quota.
+  const matched = await deps.pool.query<{ playlist_external_id: string }>(
+    "SELECT playlist_external_id FROM round_exports WHERE round_id = $1 AND service = 'youtube_music' AND playlist_external_id IS NOT NULL LIMIT 1",
+    [roundId],
+  );
+  const videoIds = matched.rows[0]?.playlist_external_id.split(',') ?? [];
+  if (!videoIds.length) return 'failed';
+
+  let playlistId: string;
+  try {
+    playlistId = await config.createPlaylist(grant, {
+      title: `Mixtape Party: ${round.theme ?? `Round ${round.roundNumber}`}`.slice(0, 150),
+      videoIds,
+    });
+  } catch (err) {
+    if (err instanceof YoutubeGrantRevoked) return 'revoked';
+    console.error('youtube playlist save failed', err);
+    return 'failed';
+  }
+  await deps.pool.query(
+    `INSERT INTO youtube_library_playlists (round_id, account_id, playlist_id) VALUES ($1, $2, $3)
+     ON CONFLICT (round_id, account_id) DO UPDATE SET playlist_id = EXCLUDED.playlist_id, created_at = now()`,
+    [roundId, accountId, playlistId],
+  );
+  return 'ok';
 }
 
 export function createYoutubeExportRouter(deps: YoutubeExportDeps): Router {
@@ -65,14 +117,61 @@ export function createYoutubeExportRouter(deps: YoutubeExportDeps): Router {
       return;
     }
     if (!(await enabledFor(deps, accountId))) {
-      res.json({ enabled: false, playlistId: null, capped: false });
+      res.json({ enabled: false, linked: false, playlistId: null, capped: false });
       return;
     }
     const saved = await deps.pool.query<{ playlist_id: string }>(
       'SELECT playlist_id FROM youtube_library_playlists WHERE round_id = $1 AND account_id = $2',
       [req.params.roundId, accountId],
     );
-    res.json({ enabled: true, playlistId: saved.rows[0]?.playlist_id ?? null, capped: (await savedToday(deps)) >= YOUTUBE_DAILY_CAP });
+    res.json({ enabled: true, linked: await isLinked(deps, accountId), playlistId: saved.rows[0]?.playlist_id ?? null, capped: (await savedToday(deps)) >= YOUTUBE_DAILY_CAP });
+  });
+
+  // The standing link (#232): whether this player may link, and whether they have.
+  router.get('/youtube/link', requireAuth(deps), async (req, res) => {
+    const accountId = (req as unknown as AuthedRequest).accountId;
+    const enabled = !!(await enabledFor(deps, accountId));
+    res.json({ enabled, linked: enabled && (await isLinked(deps, accountId)) });
+  });
+
+  router.post('/youtube/link/start', requireAuth(deps), async (req, res) => {
+    const accountId = (req as unknown as AuthedRequest).accountId;
+    const config = await enabledFor(deps, accountId);
+    if (!config) {
+      res.status(404).json({ error: 'linking youtube is not available' });
+      return;
+    }
+    const native = (req.body as { native?: unknown } | undefined)?.native === true;
+    const state = signYoutubeState(randomBytes(16).toString('base64url'), accountId, null, native, deps.sessionSecret);
+    res.json({ url: `${new URL(config.redirectUri).origin}/auth/youtube/start?s=${encodeURIComponent(state)}` });
+  });
+
+  router.delete('/youtube/link', requireAuth(deps), async (req, res) => {
+    const accountId = (req as unknown as AuthedRequest).accountId;
+    const { rows } = await deps.pool.query<{ refresh_token_sealed: string }>('DELETE FROM youtube_links WHERE account_id = $1 RETURNING refresh_token_sealed', [accountId]);
+    const token = rows[0] && open(rows[0].refresh_token_sealed, deps.sessionSecret);
+    if (token) await deps.youtubeExport?.revoke(token).catch((err) => console.error('youtube revoke failed', err));
+    res.status(204).end();
+  });
+
+  // Save with the standing link: no consent screen, so no redirect.
+  router.post('/rounds/:roundId/youtube/save', requireAuth(deps), async (req, res) => {
+    const accountId = (req as unknown as AuthedRequest).accountId;
+    const config = await enabledFor(deps, accountId);
+    const link = await deps.pool.query<{ refresh_token_sealed: string }>('SELECT refresh_token_sealed FROM youtube_links WHERE account_id = $1', [accountId]);
+    const refreshToken = link.rows[0] && open(link.rows[0].refresh_token_sealed, deps.sessionSecret);
+    if (!config || !refreshToken) {
+      if (link.rows[0]) await deps.pool.query('DELETE FROM youtube_links WHERE account_id = $1', [accountId]);
+      res.status(config ? 409 : 404).json({ error: config ? 'link YouTube again' : 'saving to youtube is not available' });
+      return;
+    }
+    const result = await savePlaylist(deps, config, accountId, req.params.roundId, { refreshToken });
+    if (result === 'revoked') {
+      await deps.pool.query('DELETE FROM youtube_links WHERE account_id = $1', [accountId]);
+      res.status(409).json({ error: 'link YouTube again' });
+    } else if (result === 'capped') res.status(429).json({ error: 'too many playlists saved to YouTube today' });
+    else if (result === 'failed') res.status(502).json({ error: 'could not save the playlist to YouTube' });
+    else res.json({ ok: true });
   });
 
   // Authed by the bearer token, so it can't be a plain browser navigation: returns the URL to open.
@@ -123,6 +222,8 @@ export function createYoutubeExportRouter(deps: YoutubeExportDeps): Router {
         redirect_uri: config.redirectUri,
         response_type: 'code',
         scope: YOUTUBE_SCOPE,
+        // Linking keeps a refresh token, which Google only issues for offline access, and only on consent.
+        ...(verified.roundId === null ? { access_type: 'offline', prompt: 'consent' } : {}),
         // Incremental auth: sign-in never asks for this scope, so it stays a separate, optional grant.
         include_granted_scopes: 'true',
         state,
@@ -145,42 +246,30 @@ export function createYoutubeExportRouter(deps: YoutubeExportDeps): Router {
       res.redirect(
         verified.native
           ? `${YOUTUBE_NATIVE_RETURN_URL}#result=${result}`
-          : `${deps.appBaseUrl}/round/${verified.roundId}/results?youtube=${result}`,
+          : verified.roundId
+            ? `${deps.appBaseUrl}/round/${verified.roundId}/results?youtube=${result}`
+            : `${deps.appBaseUrl}/account?youtubeLink=${result}`,
       );
     if (typeof code !== 'string') return back(error === 'access_denied' ? 'cancelled' : 'failed');
 
-    // Re-checked here rather than trusted from the state: the window could have been open for ten minutes.
-    const round = await loadRound(deps.pool, verified.roundId);
-    if (!round || (await gateError(deps.pool, verified.accountId, round, 'guessing')) || !(await enabledFor(deps, verified.accountId))) {
-      return back('failed');
+    if (verified.roundId === null) {
+      if (!(await enabledFor(deps, verified.accountId))) return back('failed');
+      try {
+        const refreshToken = await config.exchangeCode(code);
+        await deps.pool.query(
+          `INSERT INTO youtube_links (account_id, refresh_token_sealed) VALUES ($1, $2)
+           ON CONFLICT (account_id) DO UPDATE SET refresh_token_sealed = EXCLUDED.refresh_token_sealed, created_at = now()`,
+          [verified.accountId, seal(refreshToken, deps.sessionSecret)],
+        );
+        return back('ok');
+      } catch (err) {
+        console.error('youtube link failed', err);
+        return back('failed');
+      }
     }
-    if ((await savedToday(deps)) >= YOUTUBE_DAILY_CAP) return back('capped');
 
-    // The ids the results screen's export already matched (#215): no search.list, so no extra quota.
-    const matched = await deps.pool.query<{ playlist_external_id: string }>(
-      "SELECT playlist_external_id FROM round_exports WHERE round_id = $1 AND service = 'youtube_music' AND playlist_external_id IS NOT NULL LIMIT 1",
-      [verified.roundId],
-    );
-    const videoIds = matched.rows[0]?.playlist_external_id.split(',') ?? [];
-    if (!videoIds.length) return back('failed');
-
-    let playlistId: string;
-    try {
-      // The access token lives only inside this call: used once, never stored.
-      playlistId = await config.createPlaylist(code, {
-        title: `Mixtape Party: ${round.theme ?? `Round ${round.roundNumber}`}`.slice(0, 150),
-        videoIds,
-      });
-    } catch (err) {
-      console.error('youtube playlist save failed', err);
-      return back('failed');
-    }
-    await deps.pool.query(
-      `INSERT INTO youtube_library_playlists (round_id, account_id, playlist_id) VALUES ($1, $2, $3)
-       ON CONFLICT (round_id, account_id) DO UPDATE SET playlist_id = EXCLUDED.playlist_id, created_at = now()`,
-      [verified.roundId, verified.accountId, playlistId],
-    );
-    back('ok');
+    // The access token lives only inside createPlaylist: used once, never stored.
+    back(await savePlaylist(deps, config, verified.accountId, verified.roundId, { code }).then((r) => (r === 'revoked' ? 'failed' : r)));
   });
 
   return router;
@@ -191,21 +280,27 @@ export function createYoutubeExportRouter(deps: YoutubeExportDeps): Router {
  * refresh token to keep), make a private playlist, add each video. A video YouTube refuses is
  * skipped; a playlist with nothing in it is an error.
  */
-export function createYoutubePlaylistWriter(config: { clientId: string; clientSecret: string; redirectUri: string }): YoutubeCreatePlaylist {
-  return async (code, { title, videoIds }) => {
-    const tokenRes = await fetch(GOOGLE_TOKEN_URL, {
+export function createYoutubeGoogle(config: { clientId: string; clientSecret: string; redirectUri: string }): Pick<YoutubeExportConfig, 'createPlaylist' | 'exchangeCode' | 'revoke'> {
+  const token = async (params: Record<string, string>) => {
+    const res = await fetch(GOOGLE_TOKEN_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
-        client_id: config.clientId,
-        client_secret: config.clientSecret,
-        redirect_uri: config.redirectUri,
-        grant_type: 'authorization_code',
-      }),
+      body: new URLSearchParams({ ...params, client_id: config.clientId, client_secret: config.clientSecret }),
     });
-    if (!tokenRes.ok) throw new Error(`google token endpoint returned ${tokenRes.status}`);
-    const { access_token: accessToken } = (await tokenRes.json()) as { access_token?: string };
+    if (!res.ok) {
+      const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+      if (error === 'invalid_grant' && params.grant_type === 'refresh_token') throw new YoutubeGrantRevoked();
+      throw new Error(`google token endpoint returned ${res.status}`);
+    }
+    return (await res.json()) as { access_token?: string; refresh_token?: string };
+  };
+
+  const createPlaylist: YoutubeCreatePlaylist = async (grant, { title, videoIds }) => {
+    const { access_token: accessToken } = await token(
+      'code' in grant
+        ? { code: grant.code, redirect_uri: config.redirectUri, grant_type: 'authorization_code' }
+        : { refresh_token: grant.refreshToken, grant_type: 'refresh_token' },
+    );
     if (!accessToken) throw new Error('google token response had no access_token');
 
     const call = (path: string, body: unknown) =>
@@ -234,5 +329,21 @@ export function createYoutubePlaylistWriter(config: { clientId: string; clientSe
     }
     if (!added) throw new Error('no video could be added');
     return playlistId;
+  };
+
+  return {
+    createPlaylist,
+    exchangeCode: async (code) => {
+      const { refresh_token } = await token({ code, redirect_uri: config.redirectUri, grant_type: 'authorization_code' });
+      if (!refresh_token) throw new Error('google token response had no refresh_token');
+      return refresh_token;
+    },
+    revoke: async (refreshToken) => {
+      await fetch('https://oauth2.googleapis.com/revoke', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: refreshToken }),
+      });
+    },
   };
 }

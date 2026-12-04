@@ -1,6 +1,6 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { appleMusicSupported } from '../lib/appleMusicAuth';
-import { AppleMusicLink, ListenOnChoice } from '../lib/ListenOn';
+import { AppleMusicLink, ListenOnChoice, YouTubeLink } from '../lib/ListenOn';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { createElement, useEffect, useRef, useState } from 'react';
@@ -354,6 +354,7 @@ export default function Account() {
         <Label>Where your exported playlists open. Doesn't limit which services you can use.</Label>
         <ListenOnChoice onLinked={() => setLinkEpoch((n) => n + 1)} />
         {appleMusicSupported && <AppleMusicLink key={linkEpoch} />}
+        <YouTubeLink key={linkEpoch} />
       </JCard>
       <JCard>
         <HandText>Favorites</HandText>
