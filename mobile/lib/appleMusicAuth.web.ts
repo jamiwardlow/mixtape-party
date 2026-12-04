@@ -23,6 +23,10 @@ function loadMusicKit(): Promise<MusicKitGlobal> {
         reject(new Error('MusicKit JS did not initialise'));
       }
     }, 15000);
+    // Metro's web shim defines process = {env} with no versions; MusicKit reads process.versions.node and throws
+    // halfway through loading, leaving MusicKit without configure(). null makes it skip that branch.
+    const proc = (globalThis as { process?: { versions?: unknown } }).process;
+    if (proc && proc.versions === undefined) proc.versions = null;
     const s = document.createElement('script');
     s.src = SDK;
     s.async = true;
