@@ -224,9 +224,10 @@ const guessingOpen: NotificationKind<DueRound> = {
     const playlist = exported.rows[0];
     return {
       title: `Round ${round.round_number}: guessing is open`,
-      body: `Submissions are in for "${round.theme}". Guess who submitted each track!`,
+      body: `Submissions are in for "${round.theme}". Guess who submitted each track, and add the playlist to Apple Music or YouTube Music from the round.`,
       link: playlist && deps.playlists ? serviceFor(deps.playlists, playlist.service).playlistUrl?.(playlist.playlist_external_id) : undefined,
       appLink: appLink(deps, `/round/${round.id}/guess`),
+      appLinkLabel: 'Guess & save the playlist',
       data: { roundId: round.id },
     };
   },

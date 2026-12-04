@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 // react-native's Linking, not expo-linking's: on web only this one opens a new tab.
 import { FlatList, Linking, View } from 'react-native';
+import { AddToAppleMusic } from '../../../lib/AddToAppleMusic';
+import { SaveToYouTube } from '../../../lib/SaveToYouTube';
 import { ResourceGate, useApi, useResource } from '../../../lib/client';
 import { FavoriteHeart, Reactions, type Reaction } from '../../../lib/Reactions';
 import { usePreview } from '../../../lib/preview';
@@ -84,6 +86,7 @@ export default function GuessRound() {
         {favorite.error ? <ErrorNote>Couldn’t update your favorite. Try again.</ErrorNote> : null}
         {playlistUrl ? <TapeButton title="Open playlist" onPress={() => Linking.openURL(playlistUrl)} /> : null}
         <FlatList keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={<><AddToAppleMusic roundId={roundId} /><SaveToYouTube roundId={roundId} /></>}
           data={tracks ?? []}
           keyExtractor={(item) => item.submissionId}
           ItemSeparatorComponent={Sprocket}

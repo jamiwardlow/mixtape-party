@@ -44,7 +44,7 @@ describe('guess screen playlist link', () => {
     stubApi(null);
     await render(<GuessRound />);
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
     expect(screen.queryByText('Open playlist')).toBeNull();
   });
 });
