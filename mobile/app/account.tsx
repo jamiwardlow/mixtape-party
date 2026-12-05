@@ -1,6 +1,5 @@
 import * as ImageManipulator from 'expo-image-manipulator';
-import { appleMusicSupported } from '../lib/appleMusicAuth';
-import { AppleMusicLink, ListenOnChoice, YouTubeLink } from '../lib/ListenOn';
+import { ListenOnCards } from '../lib/ListenOn';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { createElement, useEffect, useRef, useState } from 'react';
@@ -132,7 +131,6 @@ function LeagueGroup({ title, empty, leagues }: { title: string; empty: string; 
 }
 
 export default function Account() {
-  const [linkEpoch, setLinkEpoch] = useState(0); // remounts AppleMusicLink after ListenOnChoice links
   const { signOut } = useSession();
   const profileActions = useProfile();
   const { profile, update } = profileActions;
@@ -351,10 +349,7 @@ export default function Account() {
       </JCard>
       <JCard>
         <HandText>Open my playlist in</HandText>
-        <Label>Where your exported playlists open. Doesn't limit which services you can use.</Label>
-        <ListenOnChoice onLinked={() => setLinkEpoch((n) => n + 1)} />
-        {appleMusicSupported && <AppleMusicLink key={linkEpoch} />}
-        <YouTubeLink key={linkEpoch} />
+        <ListenOnCards />
       </JCard>
       <JCard>
         <HandText>Favorites</HandText>
