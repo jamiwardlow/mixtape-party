@@ -194,9 +194,9 @@ export function createGuessingRouter(deps: GuessingDeps): Router {
   router.get('/favorites', requireAuth(deps), async (req, res) => {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const favorites = await loadFavorites(deps, accountId, true);
-    // ponytail: one link, from whichever playlist service has an export; a list once there's a second one.
+    // Apple's row holds song ids for the device to write, not a link, so only YouTube's counts here.
     const exported = await deps.pool.query<{ service: ServiceName; playlist_external_id: string }>(
-      'SELECT service, playlist_external_id FROM favorite_exports WHERE account_id = $1 AND service = ANY($2)',
+      "SELECT service, playlist_external_id FROM favorite_exports WHERE account_id = $1 AND service = ANY($2) AND service <> 'apple_music'",
       [accountId, exportableServiceNames(deps)],
     );
     const row = exported.rows[0];

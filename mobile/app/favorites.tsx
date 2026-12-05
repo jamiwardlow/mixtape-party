@@ -2,9 +2,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
+import { appleMusicSupported } from '../lib/appleMusicAuth';
+import { appleLibraryPlaylistUrl, writeApplePlaylist } from '../lib/appleMusicPlaylist';
 import { useApi, useResource } from '../lib/client';
 import { FavoritesList, type Favorite } from '../lib/FavoritesList';
 import { submissionPreviewPath, usePreview } from '../lib/preview';
+import { useProfile } from '../lib/profile';
 import { playbackHref } from '../lib/rounds';
 import { BodyText, ErrorNote, JCard, Label, ReelSpinner, Screen, TapeButton } from '../lib/ui';
 
@@ -18,18 +21,24 @@ interface Skipped {
 interface ExportLeg {
   status: 'ok' | 'no_matches' | 'failed';
   playlistUrl: string | null;
+  playlistExternalId?: string | null;
   skipped: Skipped[];
 }
 
 export default function Favorites() {
   const api = useApi();
+  // "Open my playlist in": Apple Music only where it can be written (needs MusicKit); anything else keeps YouTube Music.
+  const apple = useProfile().profile?.listenOn === 'apple_music' && appleMusicSupported;
+  const service = apple ? 'apple_music' : 'youtube_music';
+  const serviceName = apple ? 'Apple Music' : 'YouTube Music';
+  const [applePlaylistId, setApplePlaylistId] = useState<string | null>(null);
   const { data, status, setData } = useResource<{ favorites: Favorite[]; playlistUrl: string | null }>('/favorites', '');
   const favorites = data?.favorites ?? null;
   const [actionError, setError] = useState<string | null>(null);
   const error =
     actionError ?? (status === null ? null : status === 0 ? "Couldn't reach the server. Try again." : "Couldn't load your favorites.");
   const [exportedUrl, setExportedUrl] = useState<string | null>(null);
-  const playlistUrl = exportedUrl ?? data?.playlistUrl ?? null;
+  const playlistUrl = apple ? (applePlaylistId ? appleLibraryPlaylistUrl(applePlaylistId) : null) : (exportedUrl ?? data?.playlistUrl ?? null);
   const [exportLeg, setExportLeg] = useState<ExportLeg | null>(null);
   const [exporting, setExporting] = useState(false);
   // /favorites carries no playback link, so a track with no preview just says so.
@@ -46,18 +55,27 @@ export default function Favorites() {
     setError(null);
     setExporting(true);
     const res = await api<{ services?: Array<ExportLeg & { service: string }> }>('/favorites/export', { method: 'POST' });
-    setExporting(false);
-    const leg = res.ok ? res.data.services?.find((l) => l.service === 'youtube_music') : undefined;
-    if (!leg) return setError("Couldn't export your favorites. Try again.");
+    const leg = res.ok ? res.data.services?.find((l) => l.service === service) : undefined;
+    if (!leg) {
+      setExporting(false);
+      return setError("Couldn't export your favorites. Try again.");
+    }
     setExportLeg(leg);
-    if (leg.playlistUrl) setExportedUrl(leg.playlistUrl);
+    if (apple) {
+      if (leg.status === 'ok' && leg.playlistExternalId) {
+        const made = await writeApplePlaylist(api, 'Mixtape Party favorites', leg.playlistExternalId.split(','));
+        if (made.ok) setApplePlaylistId(made.id);
+        else setError(made.error);
+      }
+    } else if (leg.playlistUrl) setExportedUrl(leg.playlistUrl);
+    setExporting(false);
   }
 
   const exportNote =
     exportLeg?.status === 'no_matches'
-      ? 'None of your favorites were on YouTube Music.'
+      ? `None of your favorites were on ${serviceName}.`
       : exportLeg?.status === 'failed'
-        ? 'Couldn’t build the YouTube Music playlist this time. Try exporting again.'
+        ? `Couldn’t build the ${serviceName} playlist this time. Try exporting again.`
         : null;
 
   return (
@@ -65,9 +83,9 @@ export default function Favorites() {
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {favorites && favorites.length > 0 ? (
         <JCard>
-          <Label>YouTube Music</Label>
+          <Label>{serviceName}</Label>
           <TapeButton
-            title={playlistUrl ? 'Export again' : 'Export to YouTube Music'}
+            title={playlistUrl ? 'Export again' : `Export to ${serviceName}`}
             onPress={exportFavorites}
             disabled={exporting}
             variant="secondary"

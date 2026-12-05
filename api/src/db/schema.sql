@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS favorites (
 -- been appended so far, so a re-export adds only newer favorites.
 CREATE TABLE IF NOT EXISTS favorite_exports (
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  service TEXT NOT NULL CHECK (service IN ('youtube_music')),
+  service TEXT NOT NULL CHECK (service IN ('youtube_music', 'apple_music')),
   playlist_external_id TEXT NOT NULL,
   exported_submission_ids UUID[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),

@@ -32,17 +32,8 @@ async function createPlaylist(userToken: string, dev: string, name: string, trac
   }
 }
 
-/**
- * Creates the round's playlist in the player's Apple Music library. A stored one is returned
- * as-is (`existing`) unless `again`, so a second tap can't duplicate. A missing/expired link
- * reconnects inline; a 401 reconnects and retries once; a 403 is not retried.
- */
-export async function addToAppleMusic(api: Api, roundId: string, name: string, again = false): Promise<AddResult> {
-  const info = await api<{ trackIds: string[]; libraryPlaylistId: string | null }>(`/rounds/${roundId}/apple-playlist`, { fallback: GENERIC });
-  if (!info.ok) return { ok: false, error: info.error };
-  if (info.data.libraryPlaylistId && !again) return { ok: true, libraryPlaylistId: info.data.libraryPlaylistId, existing: true };
-  if (info.data.trackIds.length === 0) return { ok: false, error: "None of this round's tracks were found on Apple Music." };
-
+/** Writes `trackIds` into the player's library as a new playlist, linking or reconnecting Apple Music as needed. */
+export async function writeApplePlaylist(api: Api, name: string, trackIds: string[]): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const link = async () => {
     const linked = await linkAppleMusic(api);
     return linked.ok ? null : linked.error;
@@ -54,14 +45,31 @@ export async function addToAppleMusic(api: Api, roundId: string, name: string, a
 
   const dev = await developerToken(api);
   if (!dev.ok) return { ok: false, error: dev.error };
-  let created = await createPlaylist((await appleMusicUserToken())!, dev.data.token, name, info.data.trackIds);
+  let created = await createPlaylist((await appleMusicUserToken())!, dev.data.token, name, trackIds);
   if (!created.ok && created.status === 401) {
     await markAppleMusicExpired();
     const error = await link();
     if (error) return { ok: false, error };
-    created = await createPlaylist((await appleMusicUserToken())!, dev.data.token, name, info.data.trackIds);
+    created = await createPlaylist((await appleMusicUserToken())!, dev.data.token, name, trackIds);
   }
   if (!created.ok) return { ok: false, error: created.status === 403 ? FORBIDDEN : GENERIC };
+  return { ok: true, id: created.id };
+}
+
+/**
+ * Creates the round's playlist in the player's Apple Music library. A stored one is returned
+ * as-is (`existing`) unless `again`, so a second tap can't duplicate. A missing/expired link
+ * reconnects inline; a 401 reconnects and retries once; a 403 is not retried.
+ */
+export async function addToAppleMusic(api: Api, roundId: string, name: string, again = false): Promise<AddResult> {
+  const info = await api<{ trackIds: string[]; libraryPlaylistId: string | null }>(`/rounds/${roundId}/apple-playlist`, { fallback: GENERIC });
+  if (!info.ok) return { ok: false, error: info.error };
+  if (info.data.libraryPlaylistId && !again) return { ok: true, libraryPlaylistId: info.data.libraryPlaylistId, existing: true };
+  if (info.data.trackIds.length === 0) return { ok: false, error: "None of this round's tracks were found on Apple Music." };
+
+  const made = await writeApplePlaylist(api, name, info.data.trackIds);
+  if (!made.ok) return made;
+  const created = made;
 
   // If recording fails the playlist still exists; only the duplicate guard is lost.
   await api(`/rounds/${roundId}/apple-playlist`, { method: 'PUT', body: { libraryPlaylistId: created.id } });

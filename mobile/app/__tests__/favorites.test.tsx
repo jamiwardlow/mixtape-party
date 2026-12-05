@@ -10,7 +10,14 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn() },
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
-jest.mock('../../lib/session', () => ({ useSession: () => ({ token: 'tok-1' }) }));
+let mockProfile: { listenOn: string } | undefined;
+jest.mock('../../lib/session', () => ({ useSession: () => ({ token: 'tok-1', profile: mockProfile }) }));
+const mockWrite = jest.fn();
+jest.mock('../../lib/appleMusicAuth', () => ({ appleMusicSupported: true }));
+jest.mock('../../lib/appleMusicPlaylist', () => ({
+  writeApplePlaylist: (...a: unknown[]) => mockWrite(...a),
+  appleLibraryPlaylistUrl: (id: string) => `https://music.apple.com/library/playlist/${id}`,
+}));
 jest.mock('../../lib/preview', () => ({
   // A tap on a track with no preview, and no playback link to fall back to.
   usePreview: () => {
@@ -44,7 +51,10 @@ const exported = (leg: object) => ({
   services: [{ service: 'youtube_music', status: 'ok', playlistUrl: null, matchedCount: 0, skipped: [], ...leg }],
 });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockProfile = undefined;
+});
 
 it('lists favorites with league and round theme', async () => {
   stubApi([fav(1), fav(2)]);
@@ -156,4 +166,24 @@ it('shows an error when the export request dies', async () => {
   await waitFor(() => screen.getByText('Export to YouTube Music'));
   await fireEvent.press(screen.getByText('Export to YouTube Music'));
   await waitFor(() => expect(screen.getByText(/Couldn't export your favorites/)).toBeTruthy());
+});
+
+it('exports to Apple Music when that is the chosen service', async () => {
+  mockProfile = { listenOn: 'apple_music' };
+  mockWrite.mockResolvedValue({ ok: true, id: 'p.abc' });
+  stubApi([fav(1)], 200, null, {
+    services: [
+      { service: 'youtube_music', status: 'ok', playlistUrl: 'https://music.youtube.com/x', playlistExternalId: 'v1', skipped: [] },
+      { service: 'apple_music', status: 'ok', playlistUrl: null, playlistExternalId: '11,22', skipped: [] },
+    ],
+  });
+  await render(<Favorites />);
+  await waitFor(() => screen.getByText('Export to Apple Music'));
+  expect(screen.queryByText('Export to YouTube Music')).toBeNull();
+
+  await fireEvent.press(screen.getByText('Export to Apple Music'));
+  await waitFor(() => screen.getByText('Open playlist'));
+  expect(mockWrite).toHaveBeenCalledWith(expect.anything(), 'Mixtape Party favorites', ['11', '22']);
+  await fireEvent.press(screen.getByText('Open playlist'));
+  expect(mockOpenURL).toHaveBeenCalledWith('https://music.apple.com/library/playlist/p.abc');
 });
