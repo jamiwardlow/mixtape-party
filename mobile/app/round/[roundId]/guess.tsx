@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 // react-native's Linking, not expo-linking's: on web only this one opens a new tab.
 import { FlatList, Linking, View } from 'react-native';
 import { AddToAppleMusic } from '../../../lib/AddToAppleMusic';
+import { useProfile } from '../../../lib/profile';
 import { SaveToYouTube } from '../../../lib/SaveToYouTube';
 import { ResourceGate, useApi, useResource } from '../../../lib/client';
 import { FavoriteHeart, Reactions, type Reaction } from '../../../lib/Reactions';
@@ -42,7 +43,9 @@ export default function GuessRound() {
   // A failure or a Bandcamp-only round leaves no link.
   const [apple, setApple] = useState(false);
   const [youtube, setYoutube] = useState(false);
-  const playlistUrl = useRoundExport(roundId, data !== null).find((s) => s.playlistUrl)?.playlistUrl ?? null;
+  // Apple Music chosen in "Open my playlist in": and linked: show only its button, no other service's link or save.
+  const appleOnly = useProfile().profile?.listenOn === 'apple_music' && apple;
+  const playlistUrl = useRoundExport(roundId, data !== null).find((s) => s.playlistUrl && (!appleOnly || s.service === 'apple_music'))?.playlistUrl ?? null;
   // Per-track comment drafts, sent with the guess and editable (saved separately) after it. A
   // refetch seeds new tracks only: what's typed in a box survives it.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -88,7 +91,7 @@ export default function GuessRound() {
         {favorite.error ? <ErrorNote>Couldn’t update your favorite. Try again.</ErrorNote> : null}
         {playlistUrl && !apple && !youtube ? <TapeButton title="Open playlist" onPress={() => Linking.openURL(playlistUrl)} /> : null}
         <FlatList keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={<View style={{ gap: 8 }}><AddToAppleMusic roundId={roundId} onShown={setApple} /><SaveToYouTube roundId={roundId} onShown={setYoutube} /></View>}
+          ListHeaderComponent={<View style={{ gap: 8 }}><AddToAppleMusic roundId={roundId} onShown={setApple} />{appleOnly ? null : <SaveToYouTube roundId={roundId} onShown={setYoutube} />}</View>}
           data={tracks ?? []}
           keyExtractor={(item) => item.submissionId}
           ItemSeparatorComponent={Sprocket}

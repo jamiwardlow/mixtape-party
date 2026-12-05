@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { AddToAppleMusic } from '../../../lib/AddToAppleMusic';
+import { useProfile } from '../../../lib/profile';
 import { SaveToYouTube } from '../../../lib/SaveToYouTube';
 import { Avatar } from '../../../lib/Avatar';
 import { ResourceGate, useApi, useResource } from '../../../lib/client';
@@ -248,8 +249,10 @@ export default function RoundResults() {
   // A service the player can save to gets its save button instead of the generic link.
   const [apple, setApple] = useState(false);
   const [youtube, setYoutube] = useState(false);
+  // Apple Music chosen in "Open my playlist in": and linked: show only its button, no other service's link or save.
+  const appleOnly = useProfile().profile?.listenOn === 'apple_music' && apple;
   const saves: Record<string, boolean> = { apple_music: apple, youtube_music: youtube };
-  const playlists = exports.flatMap((e) => (e.playlistUrl && !saves[e.service] ? [{ ...e, playlistUrl: e.playlistUrl }] : []));
+  const playlists = exports.flatMap((e) => (e.playlistUrl && !saves[e.service] && (!appleOnly || e.service === 'apple_music') ? [{ ...e, playlistUrl: e.playlistUrl }] : []));
   const problems = exports.flatMap((e) => {
     const note = exportProblem(e);
     return note ? [{ service: e.service, note }] : [];
@@ -285,7 +288,7 @@ export default function RoundResults() {
           </JCard>
         ) : null}
         <AddToAppleMusic roundId={roundId} onShown={setApple} />
-        <SaveToYouTube roundId={roundId} onShown={setYoutube} />
+        {appleOnly ? null : <SaveToYouTube roundId={roundId} onShown={setYoutube} />}
         {problems.length > 0 ? (
           <JCard>
             {problems.map((problem) => (
