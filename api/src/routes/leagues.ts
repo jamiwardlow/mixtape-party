@@ -29,6 +29,7 @@ function summarizeRound(
     guessing_deadline: string | null;
     submitted: boolean;
     owes_guesses: boolean;
+    reminded: boolean;
   },
   now: Date,
 ) {
@@ -42,8 +43,9 @@ function summarizeRound(
     theme: row.theme,
     phase,
     submitted: row.submitted,
-    // Drives the iOS app badge: your track is missing while submitting, or guesses are owed while guessing.
-    needsAction: (phase === 'submission' && !row.submitted) || (phase === 'guessing' && row.owes_guesses),
+    // Drives the iOS app badge: your track is missing while submitting, or guesses are owed while
+    // guessing -- but only once this phase's reminder has gone out (a last call marks it sent too).
+    needsAction: row.reminded && ((phase === 'submission' && !row.submitted) || (phase === 'guessing' && row.owes_guesses)),
   };
 }
 
@@ -132,7 +134,7 @@ function parseRoundInput(
 }
 
 /** The account's leagues with their current round, for /leagues/mine and the public profile. */
-export async function listLeagues(pool: Pool, accountId: string) {
+export async function listLeagues(pool: Pool, accountId: string, { remindingRoundId }: { remindingRoundId?: string } = {}) {
   const result = await pool.query<{
     league_id: string;
     league_name: string;
@@ -146,19 +148,23 @@ export async function listLeagues(pool: Pool, accountId: string) {
     guessing_deadline: string | null;
     submitted: boolean;
     owes_guesses: boolean;
+    reminded: boolean;
   }>(
     `SELECT l.id AS league_id, l.name AS league_name, l.season_length, lm.joined_at,
             r.id AS round_id, r.round_number, r.theme, r.submission_opens_at, r.submission_deadline, r.guessing_deadline,
             EXISTS (SELECT 1 FROM submissions s WHERE s.round_id = r.id AND s.account_id = $1) AS submitted,
-            COALESCE(${owesGuessesSql('r.id', '$1')}, false) AS owes_guesses
+            COALESCE(${owesGuessesSql('r.id', '$1')}, false) AS owes_guesses,
+            -- $2: the round whose reminder is going out right now; the sweep marks it sent only after the push.
+            COALESCE(r.id = $2::uuid, false) OR CASE WHEN r.guessing_open THEN r.guessing_reminder_sent_at ELSE r.submission_reminder_sent_at END IS NOT NULL AS reminded
      FROM leagues l
      JOIN league_members lm ON lm.league_id = l.id AND lm.account_id = $1
      LEFT JOIN LATERAL (
-       SELECT id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline
+       SELECT id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline,
+              submission_deadline <= $3::timestamptz AS guessing_open, submission_reminder_sent_at, guessing_reminder_sent_at
        FROM rounds WHERE league_id = l.id ${CURRENT_ROUND_CLAUSE}
      ) r ON true
      ORDER BY l.name`,
-    [accountId],
+    [accountId, remindingRoundId ?? null, new Date().toISOString()],
   );
 
   const now = new Date();

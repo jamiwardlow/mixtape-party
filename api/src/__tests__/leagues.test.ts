@@ -393,13 +393,17 @@ describe('GET /leagues/mine', () => {
     const other = await signUp(app, 'badge-other@example.com');
     await request(app).post(`/leagues/invite/${created.body.inviteCode}/join`).set('Authorization', `Bearer ${other.token}`);
 
-    expect(await mineOf(host.token)).toBe(true); // submitting, nothing in yet
+    expect(await mineOf(host.token)).toBe(false); // submitting, but no reminder has gone out yet
+    await testDb.pool.query('UPDATE rounds SET submission_reminder_sent_at = now() WHERE id = $1', [roundId]);
+    expect(await mineOf(host.token)).toBe(true); // reminded, nothing in yet
     await submitTrack(app, roundId, host);
     expect(await mineOf(host.token)).toBe(false);
 
     await submitTrack(app, roundId, other);
     await closeSubmissionWindow(testDb.pool, roundId);
-    expect(await mineOf(host.token)).toBe(true); // guessing: one guess owed
+    expect(await mineOf(host.token)).toBe(false); // guessing: one guess owed, but not reminded yet
+    await testDb.pool.query('UPDATE rounds SET guessing_reminder_sent_at = now() WHERE id = $1', [roundId]);
+    expect(await mineOf(host.token)).toBe(true);
     const otherSubmission = (await testDb.pool.query('SELECT id FROM submissions WHERE account_id = $1', [other.accountId])).rows[0].id;
     await guess(app, roundId, otherSubmission, host.token, other.accountId);
     expect(await mineOf(host.token)).toBe(false);
