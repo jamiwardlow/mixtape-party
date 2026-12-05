@@ -96,9 +96,7 @@ export function SaveToYouTube({ roundId, onShown }: { roundId: string; onShown?:
         {state.playlistId ? (
           <TapeButton title="Open in YouTube Music" onPress={() => Linking.openURL(youtubePlaylistUrl(state.playlistId!))} variant={variant} />
         ) : null}
-        {!state.capped ? (
-          <TapeButton title={state.playlistId ? 'Save again' : 'Save to my YouTube'} onPress={save} variant={variant} />
-        ) : null}
+        {!state.playlistId && !state.capped ? <TapeButton title="Save to my YouTube" onPress={save} variant={variant} /> : null}
         {error ? <ErrorNote>{error}</ErrorNote> : null}
       </View>
   );
