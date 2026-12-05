@@ -27,7 +27,7 @@ export const youtubePlaylistUrl = (id: string) => `https://music.youtube.com/pla
  * "Save to my YouTube" (#232): an opt-in Google link (or one-shot grant) that writes a private playlist into the
  * player's own library. Renders nothing unless the API says this player may use it.
  */
-export function SaveToYouTube({ roundId, onShown }: { roundId: string; onShown?: (shown: boolean) => void }) {
+export function SaveToYouTube({ roundId, onShown, linkedOnly }: { roundId: string; onShown?: (shown: boolean) => void; linkedOnly?: boolean }) {
   const api = useApi();
   const { youtube } = useLocalSearchParams<{ youtube?: string }>();
   const [state, setState] = useState<YoutubeState | null>(null);
@@ -41,7 +41,8 @@ export function SaveToYouTube({ roundId, onShown }: { roundId: string; onShown?:
     // After the web redirect back, `youtube` changes and the saved playlist should show.
   }, [api, roundId, youtube]);
 
-  const shown = !!state?.enabled && !(state.capped && !state.playlistId);
+  // linkedOnly: an unlinked player gets nothing here, so the parent's generic playlist link stands in.
+  const shown = !!state?.enabled && !(state.capped && !state.playlistId) && !(linkedOnly && !state.linked);
   useEffect(() => onShown?.(shown), [shown, onShown]);
   if (!state || !shown) return null;
   // With onShown the parent has swapped its own link for these: plain buttons, no card.

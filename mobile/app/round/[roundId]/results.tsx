@@ -250,9 +250,12 @@ export default function RoundResults() {
   const [apple, setApple] = useState(false);
   const [youtube, setYoutube] = useState(false);
   // Apple Music chosen in "Open my playlist in": and linked: show only its button, no other service's link or save.
-  const appleOnly = useProfile().profile?.listenOn === 'apple_music' && apple;
+  const listenOn = useProfile().profile?.listenOn;
+  const appleOnly = listenOn === 'apple_music' && apple;
+  // YouTube Music chosen: only its button; unlinked, the generic YouTube Music playlist link stands in.
+  const youtubeOnly = listenOn === 'youtube_music';
   const saves: Record<string, boolean> = { apple_music: apple, youtube_music: youtube };
-  const playlists = exports.flatMap((e) => (e.playlistUrl && !saves[e.service] && (!appleOnly || e.service === 'apple_music') ? [{ ...e, playlistUrl: e.playlistUrl }] : []));
+  const playlists = exports.flatMap((e) => (e.playlistUrl && !saves[e.service] && (!appleOnly || e.service === 'apple_music') && (!youtubeOnly || e.service === 'youtube_music') ? [{ ...e, playlistUrl: e.playlistUrl }] : []));
   const problems = exports.flatMap((e) => {
     const note = exportProblem(e);
     return note ? [{ service: e.service, note }] : [];
@@ -287,8 +290,8 @@ export default function RoundResults() {
             ))}
           </JCard>
         ) : null}
-        <AddToAppleMusic roundId={roundId} onShown={setApple} />
-        {appleOnly ? null : <SaveToYouTube roundId={roundId} onShown={setYoutube} />}
+        {youtubeOnly ? null : <AddToAppleMusic roundId={roundId} onShown={setApple} />}
+        {appleOnly ? null : <SaveToYouTube roundId={roundId} onShown={setYoutube} linkedOnly={youtubeOnly} />}
         {problems.length > 0 ? (
           <JCard>
             {problems.map((problem) => (
