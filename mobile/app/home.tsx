@@ -21,7 +21,7 @@ import {
   type WebState,
 } from "../lib/ui";
 import { useTheme } from "../lib/theme";
-import { useAppBadge } from "../lib/pushToken";
+import { useClearAppBadge } from "../lib/pushToken";
 
 interface RoundSummary {
   id: string;
@@ -54,7 +54,7 @@ export default function Home() {
   // offline banner explains.
   const { data, reload: loadLeagues } = useResource<{ leagues: LeagueSummary[] }>("/leagues/mine", "");
   const leagues = data?.leagues ?? [];
-  useAppBadge(leagues.filter((l) => l.round?.needsAction).length);
+  useClearAppBadge();
   // Magic-link and social signups never see a name field, so ask once here. Skip is remembered.
   const [name, setName] = useState("");
   const [nameSkipped, setNameSkipped] = useState(true);

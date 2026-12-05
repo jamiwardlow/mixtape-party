@@ -69,21 +69,6 @@ function buildDeps() {
 }
 
 describe('runNotificationSweep', () => {
-  it('badges the reminder push with its own round, since the reminder is only marked sent afterwards', async () => {
-    const host = await createAccount(`host-${Math.random()}@example.com`);
-    const leagueId = await createLeague(host);
-    await addMember(leagueId, host);
-    await testDb.pool.query("INSERT INTO push_tokens (account_id, platform, token) VALUES ($1, 'expo', 'tok-b')", [host]);
-    const day = 24 * 3600 * 1000;
-    const now = new Date();
-    await createRound(leagueId, 1, new Date(+now - 4 * day), new Date(+now + day), new Date(+now + 8 * day)); // 20% left = now
-
-    const deps = buildDeps();
-    await runNotificationSweep(deps, now);
-
-    expect(deps.pushChannel.sent[0]).toMatchObject({ tokens: [{ token: 'tok-b', badge: 1 }] });
-  });
-
   it('reminds only members who have not submitted, once, via email by default', async () => {
     const host = await createAccount(`host-${Math.random()}@example.com`);
     const laggard = await createAccount(`laggard-${Math.random()}@example.com`);
@@ -301,7 +286,7 @@ describe('runNotificationSweep', () => {
 
     const results = (sent: Array<{ payload: { title: string } }>) => sent.filter((s) => s.payload.title.includes('results'));
     expect(results(deps.pushChannel.sent)).toHaveLength(1);
-    expect(results(deps.pushChannel.sent)[0]).toMatchObject({ tokens: [{ platform: 'expo', token: 'tok-1', badge: 0 }] }); // results are in: nothing left waiting on them
+    expect(results(deps.pushChannel.sent)[0]).toMatchObject({ tokens: [{ platform: 'expo', token: 'tok-1' }] });
     expect(results(deps.emailChannel.sent)).toHaveLength(1);
   });
 

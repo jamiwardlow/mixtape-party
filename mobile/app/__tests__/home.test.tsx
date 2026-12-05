@@ -7,8 +7,8 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 
-const mockUseAppBadge = jest.fn();
-jest.mock('../../lib/pushToken', () => ({ useAppBadge: (n: number) => mockUseAppBadge(n) }));
+const mockClearBadge = jest.fn();
+jest.mock('../../lib/pushToken', () => ({ useClearAppBadge: () => mockClearBadge() }));
 
 let mockProfile: { email: string; displayName?: string | null; listenOn?: string | null } = { email: 'ada@example.com' };
 const mockRefresh = jest.fn();
@@ -98,11 +98,11 @@ describe('sections', () => {
     expect(screen.getByText(/Finished/)).toBeTruthy();
   });
 
-  it('sets the app badge to the number of rounds waiting on you', async () => {
+  it('clears any leftover app badge', async () => {
     serve(mixed);
     await render(<Home />);
     await screen.findByText(/Office League/);
-    expect(mockUseAppBadge).toHaveBeenLastCalledWith(1);
+    expect(mockClearBadge).toHaveBeenCalled();
   });
 
   it('toggles a section from its header', async () => {

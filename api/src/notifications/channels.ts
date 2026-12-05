@@ -34,7 +34,7 @@ export class ExpoWebPushChannel implements PushChannel {
     const res = await fetch(EXPO_PUSH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(expo.map(({ token: to, badge }) => ({ to, title: payload.title, body: payload.body, data: payload.data, badge }))),
+      body: JSON.stringify(expo.map(({ token: to }) => ({ to, title: payload.title, body: payload.body, data: payload.data }))),
     });
     if (!res.ok) return;
     // Tickets come back in request order. An immediate DeviceNotRegistered needs no receipt.

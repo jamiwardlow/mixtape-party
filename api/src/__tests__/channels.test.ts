@@ -19,16 +19,6 @@ it('sends the deep-link data in the Expo push body', async () => {
   ]);
 });
 
-it('sets the per-device iOS badge on the Expo push', async () => {
-  const fetchMock = vi.fn(async () => new Response('{}'));
-  vi.stubGlobal('fetch', fetchMock);
-
-  await new ExpoWebPushChannel({ query: async () => ({}) } as never).send([{ platform: 'expo', token: 'ExponentPushToken[a]', badge: 2 }], { title: 't', body: 'b' });
-
-  const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-  expect(JSON.parse(init.body as string)[0].badge).toBe(2);
-});
-
 it('sends escaped HTML plus the unchanged plain-text part to Resend', async () => {
   const fetchMock = vi.fn(async () => new Response('{}'));
   vi.stubGlobal('fetch', fetchMock);

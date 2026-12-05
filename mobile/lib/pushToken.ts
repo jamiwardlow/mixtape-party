@@ -58,9 +58,9 @@ async function setBadge(count: number) {
   } catch {}
 }
 
-/** Badge = rounds waiting on you. Home refetches on focus, so it refreshes when you return from submitting or guessing. */
-export function useAppBadge(count: number) {
+/** Badges are gone, but earlier versions left counts on the icon. Clear them on every home mount. */
+export function useClearAppBadge() {
   useEffect(() => {
-    void setBadge(count);
-  }, [count]);
+    void setBadge(0);
+  }, []);
 }
