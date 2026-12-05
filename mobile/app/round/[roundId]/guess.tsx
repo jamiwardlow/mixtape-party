@@ -94,7 +94,7 @@ export default function GuessRound() {
         {favorite.error ? <ErrorNote>Couldn’t update your favorite. Try again.</ErrorNote> : null}
         {playlistUrl && !apple && !youtube ? <TapeButton title="Open playlist" onPress={() => Linking.openURL(playlistUrl)} /> : null}
         <FlatList keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={<View style={{ gap: 8 }}>{youtubeOnly ? null : <AddToAppleMusic roundId={roundId} onShown={setApple} />}{appleOnly ? null : <SaveToYouTube roundId={roundId} onShown={setYoutube} linkedOnly={youtubeOnly} />}</View>}
+          ListHeaderComponent={<View style={{ gap: 8, paddingBottom: 16 }}>{youtubeOnly ? null : <AddToAppleMusic roundId={roundId} onShown={setApple} />}{appleOnly ? null : <SaveToYouTube roundId={roundId} onShown={setYoutube} linkedOnly={youtubeOnly} />}</View>}
           data={tracks ?? []}
           keyExtractor={(item) => item.submissionId}
           ItemSeparatorComponent={Sprocket}
