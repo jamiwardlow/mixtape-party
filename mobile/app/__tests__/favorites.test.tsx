@@ -186,4 +186,18 @@ it('exports to Apple Music when that is the chosen service', async () => {
   expect(mockWrite).toHaveBeenCalledWith(expect.anything(), 'Mixtape Party favorites', ['11', '22']);
   await fireEvent.press(screen.getByText('Open playlist'));
   expect(mockOpenURL).toHaveBeenCalledWith('https://music.apple.com/library/playlist/p.abc');
+  const put = (globalThis.fetch as jest.Mock).mock.calls.find(([u]) => String(u).endsWith('/favorites/apple-playlist'));
+  expect(put[1]).toMatchObject({ method: 'PUT', body: JSON.stringify({ libraryPlaylistId: 'p.abc' }) });
+});
+
+it('offers the stored Apple library playlist after a reload (#254)', async () => {
+  mockProfile = { listenOn: 'apple_music' };
+  globalThis.fetch = jest.fn(
+    async () => new Response(JSON.stringify({ favorites: [fav(1)], playlistUrl: null, appleLibraryPlaylistId: 'p.old' }), { status: 200 }),
+  ) as unknown as typeof fetch;
+  await render(<Favorites />);
+  await waitFor(() => screen.getByText('Open playlist'));
+  expect(screen.getByText('Not there? Export again')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Open playlist'));
+  expect(mockOpenURL).toHaveBeenCalledWith('https://music.apple.com/library/playlist/p.old');
 });

@@ -252,6 +252,27 @@ describe('GET /rounds/:roundId/apple-playlist', () => {
   });
 });
 
+describe('favorites apple-playlist (#254)', () => {
+  it('records the library playlist on the export row and GET /favorites returns it', async () => {
+    const { app } = buildApp();
+    const user = await signUp(app, 'fav-apple@example.com');
+    const auth = { Authorization: `Bearer ${user.token}` };
+    const put = (id: unknown) => request(app).put('/favorites/apple-playlist').set(auth).send({ libraryPlaylistId: id });
+
+    expect((await put('p.one')).status).toBe(404); // nothing exported yet
+    const { rows } = await testDb.pool.query<{ id: string }>('SELECT id FROM accounts');
+    await testDb.pool.query(
+      "INSERT INTO favorite_exports (account_id, service, playlist_external_id, exported_submission_ids) VALUES ($1, 'apple_music', '11,22', '{}')",
+      [rows[0].id],
+    );
+    expect((await request(app).get('/favorites').set(auth)).body.appleLibraryPlaylistId).toBeNull();
+    expect((await put('p.one')).status).toBe(204);
+    expect((await put('p.two')).status).toBe(204);
+    expect((await request(app).get('/favorites').set(auth)).body.appleLibraryPlaylistId).toBe('p.two');
+    expect((await put(7)).status).toBe(400);
+  });
+});
+
 describe('YouTubeMusicAdapter.playlistUrl', () => {
   it('links an id list as watch_videos and a pre-#215 playlist id as a playlist', () => {
     expect(new YouTubeMusicAdapter().playlistUrl('dQw4w9WgXcQ,9bZkp7q19f0')).toBe(

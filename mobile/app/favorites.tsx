@@ -32,13 +32,14 @@ export default function Favorites() {
   const service = apple ? 'apple_music' : 'youtube_music';
   const serviceName = apple ? 'Apple Music' : 'YouTube Music';
   const [applePlaylistId, setApplePlaylistId] = useState<string | null>(null);
-  const { data, status, setData } = useResource<{ favorites: Favorite[]; playlistUrl: string | null }>('/favorites', '');
+  const { data, status, setData } = useResource<{ favorites: Favorite[]; playlistUrl: string | null; appleLibraryPlaylistId?: string | null }>('/favorites', '');
   const favorites = data?.favorites ?? null;
   const [actionError, setError] = useState<string | null>(null);
   const error =
     actionError ?? (status === null ? null : status === 0 ? "Couldn't reach the server. Try again." : "Couldn't load your favorites.");
   const [exportedUrl, setExportedUrl] = useState<string | null>(null);
-  const playlistUrl = apple ? (applePlaylistId ? appleLibraryPlaylistUrl(applePlaylistId) : null) : (exportedUrl ?? data?.playlistUrl ?? null);
+  const appleId = applePlaylistId ?? data?.appleLibraryPlaylistId ?? null;
+  const playlistUrl = apple ? (appleId ? appleLibraryPlaylistUrl(appleId) : null) : (exportedUrl ?? data?.playlistUrl ?? null);
   const [exportLeg, setExportLeg] = useState<ExportLeg | null>(null);
   const [exporting, setExporting] = useState(false);
   // /favorites carries no playback link, so a track with no preview just says so.
@@ -64,8 +65,11 @@ export default function Favorites() {
     if (apple) {
       if (leg.status === 'ok' && leg.playlistExternalId) {
         const made = await writeApplePlaylist(api, 'Mixtape Party favorites', leg.playlistExternalId.split(','));
-        if (made.ok) setApplePlaylistId(made.id);
-        else setError(made.error);
+        if (made.ok) {
+          setApplePlaylistId(made.id);
+          // If recording fails the playlist still exists; only the after-reload link is lost.
+          await api('/favorites/apple-playlist', { method: 'PUT', body: { libraryPlaylistId: made.id } });
+        } else setError(made.error);
       }
     } else if (leg.playlistUrl) setExportedUrl(leg.playlistUrl);
     setExporting(false);
@@ -85,7 +89,7 @@ export default function Favorites() {
         <JCard>
           <Label>{serviceName}</Label>
           <TapeButton
-            title={playlistUrl ? 'Export again' : `Export to ${serviceName}`}
+            title={playlistUrl ? (apple ? 'Not there? Export again' : 'Export again') : `Export to ${serviceName}`}
             onPress={exportFavorites}
             disabled={exporting}
             variant="secondary"

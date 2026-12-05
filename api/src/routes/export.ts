@@ -93,6 +93,22 @@ export function createExportRouter(deps: ExportDeps): Router {
     }
   });
 
+  // The client created the favorites playlist in the player's library; remember it (like the round one above).
+  // Only updates the row the export just wrote, so there is nothing to record before an export.
+  router.put('/favorites/apple-playlist', requireAuth(deps), async (req, res) => {
+    const accountId = (req as unknown as AuthedRequest).accountId;
+    const id = (req.body as { libraryPlaylistId?: unknown } | undefined)?.libraryPlaylistId;
+    if (typeof id !== 'string' || !id || id.length > 200) {
+      res.status(400).json({ error: 'libraryPlaylistId is required' });
+      return;
+    }
+    const done = await deps.pool.query(
+      "UPDATE favorite_exports SET apple_library_playlist_id = $2 WHERE account_id = $1 AND service = 'apple_music'",
+      [accountId, id],
+    );
+    res.status(done.rowCount ? 204 : 404).end();
+  });
+
   router.post('/favorites/export', requireAuth(deps), async (req, res) => {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const services = await buildFavoriteExports(deps, accountId);

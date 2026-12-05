@@ -200,7 +200,15 @@ export function createGuessingRouter(deps: GuessingDeps): Router {
       [accountId, exportableServiceNames(deps)],
     );
     const row = exported.rows[0];
-    res.json({ favorites, playlistUrl: row ? serviceFor(deps, row.service).playlistUrl?.(row.playlist_external_id) ?? null : null });
+    const apple = await deps.pool.query<{ apple_library_playlist_id: string }>(
+      "SELECT apple_library_playlist_id FROM favorite_exports WHERE account_id = $1 AND service = 'apple_music'",
+      [accountId],
+    );
+    res.json({
+      favorites,
+      playlistUrl: row ? serviceFor(deps, row.service).playlistUrl?.(row.playlist_external_id) ?? null : null,
+      appleLibraryPlaylistId: apple.rows[0]?.apple_library_playlist_id ?? null,
+    });
   });
 
   router.post('/rounds/:roundId/submissions/:submissionId/guesses', requireAuth(deps), async (req, res) => {
