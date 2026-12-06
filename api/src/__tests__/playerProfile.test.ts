@@ -46,7 +46,7 @@ describe('GET /players/:id (#177)', () => {
     expect(JSON.stringify(res.body)).not.toContain('other@example.com');
   });
 
-  it('carries league history, favorites and besties, and masks blocked besties', async () => {
+  it('carries season history, favorites and besties, and masks blocked besties', async () => {
     const { app } = buildApp(testDb.pool);
     const league = await createLeagueWithPlayers(app, 3);
     const [a, b, c] = league.members;

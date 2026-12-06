@@ -191,7 +191,7 @@ export async function buildRoundExports(
 
 async function exportFavorites(deps: PlaylistExportDeps, accountId: string, adapter: PlaylistService): Promise<ServiceExport> {
   const { service } = adapter;
-  // Same league-membership join as GET /favorites, so a favorite from a league the caller left stays out.
+  // Same season-membership join as GET /favorites, so a favorite from a season the caller left stays out.
   const favorites = (
     await deps.pool.query<SubmissionRow>(
       `SELECT s.id, s.service, s.external_id, s.title, s.artist, s.isrc, s.duration_ms

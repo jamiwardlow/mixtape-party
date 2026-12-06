@@ -112,7 +112,7 @@ describe('migrate', () => {
     beforeAll(async () => {
       db = await startEmbeddedPg('mixtape_party_pre74');
       await migrate(db.pool);
-      // Rewind just the backfill, then set the database up the way #74 found it: a league whose
+      // Rewind just the backfill, then set the database up the way #74 found it: a season whose
       // host had started three of its eight rounds by hand.
       await db.pool.query("DELETE FROM schema_migrations WHERE name LIKE '0002%'");
 

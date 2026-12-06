@@ -197,9 +197,9 @@ it('offers the way back up to the season hub', async () => {
 
 it('explains itself when the round cannot be loaded', async () => {
   globalThis.fetch = jest.fn(
-    async () => new Response(JSON.stringify({ error: 'join the league before viewing this round' }), { status: 403 }),
+    async () => new Response(JSON.stringify({ error: 'join the season before viewing this round' }), { status: 403 }),
   ) as unknown as typeof fetch;
   await render(<RoundOverview />);
 
-  await waitFor(() => expect(screen.getByText('join the league before viewing this round')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('join the season before viewing this round')).toBeTruthy());
 });

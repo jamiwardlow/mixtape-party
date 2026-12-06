@@ -18,7 +18,7 @@ import { correctGuessCounts, owesGuessesSql, scoreboard } from '../scoring.js';
 
 export type LeaguesDeps = AccountsDeps & AdapterRegistry;
 
-/** The shelf's view of a league's current round: what phase it is in, and whether that phase is live. */
+/** The shelf's view of a season's current round: what phase it is in, and whether that phase is live. */
 function summarizeRound(
   row: {
     round_id: string | null;
@@ -50,7 +50,7 @@ function summarizeRound(
 }
 
 // seasonLength is a row count now that the whole season is inserted at creation, so it needs a
-// ceiling -- a weekly round for a year is already more league than anyone plays.
+// ceiling -- a weekly round for a year is already more season than anyone plays.
 const MAX_SEASON_LENGTH = 52;
 
 function generateInviteCode(): string {
@@ -133,7 +133,7 @@ function parseRoundInput(
   return { theme: theme.trim(), submissionAt, guessingAt };
 }
 
-/** The account's leagues with their current round, for /leagues/mine and the public profile. */
+/** The account's seasons with their current round, for /seasons/mine and the public profile. */
 export async function listLeagues(pool: Pool, accountId: string, { remindingRoundId }: { remindingRoundId?: string } = {}) {
   const result = await pool.query<{
     league_id: string;
@@ -320,12 +320,12 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
 
     const removed = await deps.pool.query('SELECT 1 FROM league_removed WHERE league_id = $1 AND account_id = $2', [league.id, accountId]);
     if (removed.rowCount) {
-      res.status(403).json({ error: 'the host removed you from this league' });
+      res.status(403).json({ error: 'the host removed you from this season' });
       return;
     }
 
     if (await isLeagueMember(deps.pool, league.id, accountId)) {
-      res.status(409).json({ error: "You're already in this league" });
+      res.status(409).json({ error: "You're already in this season" });
       return;
     }
 
@@ -335,7 +335,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
       [league.id],
     );
     if (!current.rowCount) {
-      res.status(410).json({ error: 'This league is over' });
+      res.status(410).json({ error: 'This season is over' });
       return;
     }
 
@@ -359,11 +359,11 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const league = await loadLeague(deps.pool, req.params.leagueId);
     if (!league) {
-      res.status(404).json({ error: 'league not found' });
+      res.status(404).json({ error: 'season not found' });
       return;
     }
     if (!(await isLeagueMember(deps.pool, req.params.leagueId, accountId))) {
-      res.status(403).json({ error: 'join the league before viewing its schedule' });
+      res.status(403).json({ error: 'join the season before viewing its schedule' });
       return;
     }
 
@@ -385,11 +385,11 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     const leagueId = req.params.leagueId;
     const league = await loadLeague(deps.pool, leagueId);
     if (!league) {
-      res.status(404).json({ error: 'league not found' });
+      res.status(404).json({ error: 'season not found' });
       return;
     }
     if (!(await isLeagueMember(deps.pool, leagueId, accountId))) {
-      res.status(403).json({ error: 'join the league before viewing it' });
+      res.status(403).json({ error: 'join the season before viewing it' });
       return;
     }
 
@@ -479,20 +479,20 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const roundId = req.params.roundId;
     const round = await loadRound(deps.pool, roundId);
-    // A round always has a league, so the two misses are the same miss to anyone asking.
+    // A round always has a season, so the two misses are the same miss to anyone asking.
     const league = round && (await loadLeague(deps.pool, round.leagueId));
     if (!round || !league) {
       res.status(404).json({ error: 'round not found' });
       return;
     }
     if (!(await isLeagueMember(deps.pool, round.leagueId, accountId))) {
-      res.status(403).json({ error: 'join the league before viewing this round' });
+      res.status(403).json({ error: 'join the season before viewing this round' });
       return;
     }
 
     const [roster, submissionsResult, guessesResult] = await Promise.all([
       rosterFor(deps.pool, round.leagueId, accountId),
-      // Same order as the league overview's, so the submitter list is the same list.
+      // Same order as the season overview's, so the submitter list is the same list.
       deps.pool.query<SubmissionRow & { id: string; isrc: string | null }>(
         'SELECT id, account_id, service, external_id, art_id, page_url, title, artist, isrc, comment FROM submissions WHERE round_id = $1 ORDER BY created_at, id',
         [roundId],
@@ -549,10 +549,10 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     }
 
     // One check covers non-hosts and non-members alike, the way the read routes 403 anyone
-    // standing outside the league.
+    // standing outside the season.
     const league = await loadLeague(deps.pool, round.leagueId);
     if (league?.hostAccountId !== accountId) {
-      res.status(403).json({ error: 'only the league host can change a round' });
+      res.status(403).json({ error: 'only the season host can change a round' });
       return;
     }
 
@@ -598,7 +598,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     }
     const league = await loadLeague(deps.pool, round.leagueId);
     if (league?.hostAccountId !== accountId) {
-      res.status(403).json({ error: 'only the league host can delete a round' });
+      res.status(403).json({ error: 'only the season host can delete a round' });
       return;
     }
     const refusal = await deleteRound(deps.pool, round.leagueId, req.params.roundId, new Date());
@@ -609,17 +609,17 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     res.status(204).end();
   });
 
-  // Rounds, memberships, submissions, guesses and notifications all hang off the league with
+  // Rounds, memberships, submissions, guesses and notifications all hang off the season with
   // ON DELETE CASCADE, so one DELETE removes the whole season.
   router.delete('/leagues/:leagueId', requireAuth(deps), async (req, res) => {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const league = await loadLeague(deps.pool, req.params.leagueId);
     if (!league) {
-      res.status(404).json({ error: 'league not found' });
+      res.status(404).json({ error: 'season not found' });
       return;
     }
     if (league.hostAccountId !== accountId) {
-      res.status(403).json({ error: 'only the league host can delete a league' });
+      res.status(403).json({ error: 'only the season host can delete a season' });
       return;
     }
     await deps.pool.query('DELETE FROM leagues WHERE id = $1', [req.params.leagueId]);
@@ -633,15 +633,15 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     const { leagueId, accountId: targetId } = req.params;
     const league = await loadLeague(deps.pool, leagueId);
     if (!league) {
-      res.status(404).json({ error: 'league not found' });
+      res.status(404).json({ error: 'season not found' });
       return;
     }
     if (league.hostAccountId !== accountId) {
-      res.status(403).json({ error: 'only the league host can remove players' });
+      res.status(403).json({ error: 'only the season host can remove players' });
       return;
     }
     if (targetId === league.hostAccountId) {
-      res.status(400).json({ error: 'the host cannot be removed; delete the league instead' });
+      res.status(400).json({ error: 'the host cannot be removed; delete the season instead' });
       return;
     }
     const client = await deps.pool.connect();
@@ -662,7 +662,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
       }
       await client.query('COMMIT');
       if (removed.rowCount === 0) {
-        res.status(404).json({ error: 'that player is not in this league' });
+        res.status(404).json({ error: 'that player is not in this season' });
         return;
       }
       res.status(204).end();

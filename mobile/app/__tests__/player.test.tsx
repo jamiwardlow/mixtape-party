@@ -49,8 +49,8 @@ it('shows empty states', async () => {
   await render(<Player />);
   await waitFor(() => expect(screen.getByText('No favorites yet.')).toBeTruthy());
   expect(screen.getByText('Nothing here yet.')).toBeTruthy();
-  expect(screen.getByText('No active leagues.')).toBeTruthy();
-  expect(screen.getByText('No past leagues yet.')).toBeTruthy();
+  expect(screen.getByText('No active seasons.')).toBeTruthy();
+  expect(screen.getByText('No past seasons yet.')).toBeTruthy();
 });
 
 it('links your own profile to My Account', async () => {

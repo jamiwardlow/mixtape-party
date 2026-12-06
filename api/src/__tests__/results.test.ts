@@ -58,7 +58,7 @@ describe('GET /rounds/:roundId/results', () => {
     expect(res.status).toBe(401);
   });
 
-  it('rejects a requester who has not joined the league', async () => {
+  it('rejects a requester who has not joined the season', async () => {
     const { app } = buildApp();
     const { roundId } = await createLeagueWithPlayers(app, 4);
     await closeSubmissionWindow(roundId);
@@ -182,7 +182,7 @@ describe('GET /rounds/:roundId/results', () => {
 });
 
 describe('GET /leagues/:leagueId/standings', () => {
-  it('404s for an unknown league', async () => {
+  it('404s for an unknown season', async () => {
     const { app } = buildApp();
     const { members } = await createLeagueWithPlayers(app, 4, { seasonLength: 1 });
 
@@ -192,7 +192,7 @@ describe('GET /leagues/:leagueId/standings', () => {
     expect(res.status).toBe(404);
   });
 
-  it('rejects a requester who has not joined the league', async () => {
+  it('rejects a requester who has not joined the season', async () => {
     const { app } = buildApp();
     const { leagueId, roundId } = await createLeagueWithPlayers(app, 4, { seasonLength: 1 });
     await closeSubmissionWindow(roundId);

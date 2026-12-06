@@ -53,7 +53,7 @@ describe('POST /rounds/:roundId/export', () => {
     expect(res.status).toBe(404);
   });
 
-  it('rejects a requester who has not joined the league', async () => {
+  it('rejects a requester who has not joined the season', async () => {
     const { app } = buildApp();
     const { roundId } = await createLeagueWithPlayers(app, 4);
     await closeSubmissionWindow(roundId);

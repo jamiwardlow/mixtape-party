@@ -76,7 +76,7 @@ describe('reports and blocks (#144)', () => {
     expect((await results(c)).comments[0].replies).toHaveLength(1);
   });
 
-  it('only lets you block someone you share a league with, never yourself', async () => {
+  it('only lets you block someone you share a season with, never yourself', async () => {
     const { app, a, c, auth } = await setup();
     const outsider = await signUp(app, 'outsider2@example.com');
     expect((await request(app).put(`/blocks/${outsider.accountId}`).set(auth(c))).status).toBe(404);
@@ -134,7 +134,7 @@ describe('follow-ups (#167)', () => {
     expect(submitter).toEqual({ accountId: b.accountId, displayName: 'Blocked player' });
   });
 
-  it('masks a blocked player in the league overview roster and standings', async () => {
+  it('masks a blocked player in the season overview roster and standings', async () => {
     const { app, b, c, auth, leagueId } = await setup();
     await request(app).put(`/blocks/${b.accountId}`).set(auth(c));
     const overview = (await request(app).get(`/leagues/${leagueId}/overview`).set(auth(c))).body;

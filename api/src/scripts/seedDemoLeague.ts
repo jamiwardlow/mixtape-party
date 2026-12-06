@@ -5,7 +5,7 @@ import { migrate } from '../db/migrate.js';
 import { createPool } from '../db/pool.js';
 
 /**
- * Seeds the demo accounts and leagues for App Store review and screenshots (#135 section 5).
+ * Seeds the demo accounts and seasons for App Store review and screenshots (#135 section 5).
  * Every player is invented. Songs are invented unless listed in REAL below. Re-running wipes and rebuilds the demo data, and only the
  * demo data: it deletes exactly the accounts and invite codes named below, nothing else.
  *
@@ -13,8 +13,8 @@ import { createPool } from '../db/pool.js';
  *
  * Live rounds run LIVE_DAYS from now, so re-run before a review submission or a screenshot session.
  *
- * What each league is for:
- *   Friday Night Mixtape  home + results + league screens; round 3 is open for guessing (Demo has not guessed)
+ * What each season is for:
+ *   Friday Night Mixtape  home + results + season screens; round 3 is open for guessing (Demo has not guessed)
  *   Office Jukebox        round 2 is open for submissions (Demo has submitted): the Edit your track screen
  *   Summer Road Trip      finished season: the final-standings screen
  *   Bandcamp Basement     Demo is NOT a member: join it with code DEMOJOIN
@@ -40,7 +40,7 @@ type Service = 'youtube_music' | 'bandcamp';
 type Pick = [string, string, Service?, string?];
 
 const PEOPLE: Record<string, { name: string; about?: string; pronouns?: string }> = {
-  demo: { name: 'Demo Player', about: 'App Store review account. Everyone in these leagues is made up.' },
+  demo: { name: 'Demo Player', about: 'App Store review account. Everyone in these seasons is made up.' },
   maya: { name: 'Maya Okafor', about: 'Will defend a bubblegum pop song to the death.' },
   theo: { name: 'Theo Lindqvist' },
   priya: { name: 'Priya Raman', pronouns: 'she/her' },
@@ -109,7 +109,7 @@ const LEAGUES: LeagueSpec[] = [
   {
     name: 'Friday Night Mixtape',
     code: 'DEMOFRI',
-    host: 'maya', // never 'demo': hosting a live league blocks account deletion, which App Review tests
+    host: 'maya', // never 'demo': hosting a live season blocks account deletion, which App Review tests
     seasonLength: 4,
     members: ['demo', 'maya', 'theo', 'priya', 'jonah', 'lucia'],
     rounds: [
@@ -270,7 +270,7 @@ export async function seedDemo(
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    // Leagues first, then accounts: a demo account can host only demo leagues, so this is the whole set.
+    // Seasons first, then accounts: a demo account can host only demo seasons, so this is the whole set.
     await client.query('DELETE FROM leagues WHERE invite_code = ANY($1)', [LEAGUES.map((l) => l.code)]);
     await client.query('DELETE FROM accounts WHERE email = ANY($1)', [Object.keys(PEOPLE).map(emailOf)]);
 

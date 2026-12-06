@@ -59,7 +59,7 @@ export function createModerationRouter(deps: ModerationDeps): Router {
       }
       offender = (await deps.pool.query<{ account_id: string; text: string | null }>(OFFENDERS[targetType as 'comment' | 'reply'], [targetId])).rows[0];
     } else {
-      // An avatar or name can only be reported by someone who shares a league with its owner.
+      // An avatar or name can only be reported by someone who shares a season with its owner.
       offender = (await sharesLeague(deps.pool, reporter, targetId))
         ? (await deps.pool.query<{ account_id: string; text: string | null }>('SELECT id AS account_id, display_name AS text FROM accounts WHERE id = $1 AND deleted_at IS NULL', [targetId])).rows[0]
         : undefined;
@@ -114,7 +114,7 @@ export function createModerationRouter(deps: ModerationDeps): Router {
     res.json({ blocked: rows.map((r) => ({ accountId: r.id, displayName: r.display_name, avatarUrl: avatarUrlOf(r.id, r.avatar_updated_at) })) });
   });
 
-  // Idempotent. You can only block someone you share a league with, and never yourself.
+  // Idempotent. You can only block someone you share a season with, and never yourself.
   router.put('/blocks/:accountId', requireAuth(deps), async (req, res) => {
     const blocker = authed(req);
     const target = req.params.accountId;
@@ -122,8 +122,8 @@ export function createModerationRouter(deps: ModerationDeps): Router {
       res.status(400).json({ error: 'invalid account' });
       return;
     }
-    // Anonymity: nobody can see another league's members, and a 404 here only says "not in a league
-    // with you" -- which the target's own league mates could learn anyway. Block works at any time,
+    // Anonymity: nobody can see another season's members, and a 404 here only says "not in a season
+    // with you" -- which the target's own season mates could learn anyway. Block works at any time,
     // including mid-round, because it only hides content you'd see once results open.
     if (!(await sharesLeague(deps.pool, blocker, target))) {
       res.status(404).json({ error: 'not found' });

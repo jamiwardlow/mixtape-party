@@ -12,7 +12,7 @@ import {
 
 const API_BASE = 'https://api.music.apple.com/v1';
 const REQUEST_TIMEOUT_MS = 5000;
-// ponytail: one fixed storefront; match/search results differ per country. Add a per-league storefront if that bites.
+// ponytail: one fixed storefront; match/search results differ per country. Add a per-season storefront if that bites.
 const STOREFRONT = 'us';
 const TOKEN_TTL_S = 60 * 60; // Apple allows up to 6 months; an hour keeps a leaked token short-lived.
 const TOKEN_REFRESH_MARGIN_S = 60;

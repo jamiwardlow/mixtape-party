@@ -79,7 +79,7 @@ describe('joinInvite', () => {
     expect(mockSetPending).not.toHaveBeenCalled();
   });
 
-  it("doesn't drop a different league's pending code", async () => {
+  it("doesn't drop a different season's pending code", async () => {
     mockPending = 'OTHER';
     await (await actions()).joinInvite('ABC');
     expect(mockSetPending).not.toHaveBeenCalled();

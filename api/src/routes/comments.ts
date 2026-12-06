@@ -15,7 +15,7 @@ export interface CommentsDeps extends AccountsDeps {
 }
 
 const MAX_LENGTH = 500;
-// ponytail: fixed window, not per-reactor or configurable; tune if leagues find it too quiet or chatty.
+// ponytail: fixed window, not per-reactor or configurable; tune if seasons find it too quiet or chatty.
 const REACTION_PUSH_WINDOW_MINUTES = 10;
 
 /** One grapheme (so 👍🏽 and 🏳️‍🌈 count) that is an emoji or a flag; nothing else gets stored as a reaction. */

@@ -121,7 +121,7 @@ export default function CreateLeague() {
     setCreating(true);
     const res = await api<{ leagueId: string; inviteCode: string }>('/leagues', {
       method: 'POST',
-      fallback: 'Could not create the league',
+      fallback: 'Could not create the season',
       body: {
         name,
         seasonLength: rounds,
@@ -146,7 +146,7 @@ export default function CreateLeague() {
 
   if (created) {
     return (
-      <Screen label="League created!">
+      <Screen label="Season created!">
         <BodyText>Invite code: {created.inviteCode}</BodyText>
         <TapeButton title="Share invite" onPress={shareInvite} />
         <TapeButton
@@ -165,9 +165,9 @@ export default function CreateLeague() {
   }
 
   return (
-    <Screen label="Create a league">
+    <Screen label="Create a season">
       <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 6 }} showsVerticalScrollIndicator={false}>
-        <TapeInput placeholder="League name" value={name} onChangeText={setName} />
+        <TapeInput placeholder="Season name" value={name} onChangeText={setName} />
         <TapeInput
           placeholder="Season length (rounds)"
           keyboardType="number-pad"
@@ -228,7 +228,7 @@ export default function CreateLeague() {
           </>
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
-        <TapeButton title={creating ? 'Creating…' : 'Create league'} onPress={submit} disabled={creating} />
+        <TapeButton title={creating ? 'Creating…' : 'Create season'} onPress={submit} disabled={creating} />
         <TapeButton title="Cancel" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} variant="secondary" />
       </ScrollView>
     </Screen>

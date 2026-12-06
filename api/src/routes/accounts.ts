@@ -136,7 +136,7 @@ export function createAccountsRouter(deps: AccountsDeps): Router {
 
   // The only way an account that signed up without a name -- password and magic-link accounts, i.e.
   // nearly all of them -- ever gets one. Responds with the /accounts/me body so the client reuses
-  // one parser. No uniqueness check: two friends in a league can both be "Sam" (#81).
+  // one parser. No uniqueness check: two friends in a season can both be "Sam" (#81).
   router.patch('/accounts/me', requireAuth(deps), async (req, res) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const sets: string[] = [];
@@ -181,9 +181,9 @@ export function createAccountsRouter(deps: AccountsDeps): Router {
   // Deletion scrubs the account row in place rather than dropping it: every table references it
   // ON DELETE CASCADE, so a real DELETE would erase the leaver's submissions and guesses and rewrite
   // other players' scores. What stays, unlinked from any person: their submitted tracks, guesses,
-  // comments, replies and reactions, and their league membership (shown as "A player"). What goes:
+  // comments, replies and reactions, and their season membership (shown as "A player"). What goes:
   // email, password, Google link, name, avatar, push tokens, notification settings and inbox,
-  // favorites and exports, their removed-from-league marks, the reporter link on reports they filed,
+  // favorites and exports, their removed-from-season marks, the reporter link on reports they filed,
   // and any pending sign-in/reset tokens. round_exports rows stay: the first player's row is the round's shared playlist. Every session dies via deleted_at.
   router.delete('/accounts/me', requireAuth(deps), async (req, res) => {
     const accountId = (req as unknown as AuthedRequest).accountId;
@@ -226,7 +226,7 @@ export function createAccountsRouter(deps: AccountsDeps): Router {
       );
       if (hosting.rows.length > 0) {
         await client.query('ROLLBACK');
-        res.status(409).json({ error: "You're hosting a league that's still playing. Wait until its season ends, then delete your account." });
+        res.status(409).json({ error: "You're hosting a season that's still playing. Wait until its season ends, then delete your account." });
         return;
       }
       for (const table of ['push_tokens', 'notification_settings', 'notifications', 'favorites', 'favorite_exports', 'auth_tokens', 'league_removed']) {

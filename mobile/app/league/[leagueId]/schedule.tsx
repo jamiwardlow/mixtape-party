@@ -42,7 +42,7 @@ export default function LeagueSchedule() {
   const api = useApi();
   const { data, error: loadError, setData } = useResource<{ rounds: Round[]; isHost: boolean }>(
     `/leagues/${leagueId}/rounds`,
-    'Could not load this league’s schedule',
+    'Could not load this season’s schedule',
   );
   const rounds = data?.rounds ?? null;
   const isHost = data?.isHost ?? false;
@@ -211,7 +211,7 @@ export default function LeagueSchedule() {
           })}
         </ScrollView>
         <TapeButton
-          title="Back to league"
+          title="Back to season"
           onPress={() => router.replace({ pathname: '/league/[leagueId]', params: { leagueId } })}
         />
       </Screen>

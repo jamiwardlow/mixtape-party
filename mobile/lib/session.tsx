@@ -94,7 +94,7 @@ export function SessionProvider({ children, storage = deviceStorage }: PropsWith
     }
     await storage.set(TOKEN_KEY, null);
     // Goes with the session: a code left behind outlives the account that opened the invite, and
-    // the next person to sign in on this browser would silently auto-join their league.
+    // the next person to sign in on this browser would silently auto-join their season.
     setPendingInviteCode(null);
     setToken(null);
     setProfile(null);

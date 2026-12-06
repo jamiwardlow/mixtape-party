@@ -40,7 +40,7 @@ function stub(concluded: boolean) {
   ) as unknown as typeof fetch;
 }
 
-it('shows winners, final standings and both Besties groups for a concluded league', async () => {
+it('shows winners, final standings and both Besties groups for a concluded season', async () => {
   stub(true);
   await render(<SeasonWrapUp />);
 
@@ -54,7 +54,7 @@ it('shows winners, final standings and both Besties groups for a concluded leagu
   expect(screen.getByText('3')).toBeTruthy();
 });
 
-it('redirects to the season hub when the league is not concluded', async () => {
+it('redirects to the season hub when the season is not concluded', async () => {
   stub(false);
   await render(<SeasonWrapUp />);
 
@@ -71,5 +71,5 @@ it('shows an error instead of spinning forever when the network is down', async 
   }) as unknown as typeof fetch;
   await render(<SeasonWrapUp />);
 
-  expect(await screen.findByText('Could not load this league')).toBeTruthy();
+  expect(await screen.findByText('Could not load this season')).toBeTruthy();
 });

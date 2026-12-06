@@ -281,7 +281,7 @@ describe('POST /rounds/:roundId/submissions', () => {
     expect(await submissionsOf(roundId, player.accountId)).toMatchObject([{ title: track.title }]);
   });
 
-  it('rejects a submission from someone who has not joined the league', async () => {
+  it('rejects a submission from someone who has not joined the season', async () => {
     const { app } = buildApp();
     const { roundId } = await createLeagueWithPlayer(app);
     const outsider = await signUp(app, 'outsider@example.com');

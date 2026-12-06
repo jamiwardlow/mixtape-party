@@ -53,7 +53,7 @@ export default function Player() {
     const remove = async () => {
       if ((await api(`/leagues/${removeFrom}/members/${id}`, { method: 'DELETE' })).ok) router.back();
     };
-    confirmDestructive(`Remove ${name}?`, `${name}'s track and guesses in this league will be deleted.`, 'Remove', remove);
+    confirmDestructive(`Remove ${name}?`, `${name}'s track and guesses in this season will be deleted.`, 'Remove', remove);
   }
 
   return (
@@ -72,7 +72,7 @@ export default function Player() {
                 <ReportBlock author={player} onBlocked={() => router.back()} />
               )}
               {removeFrom && me?.id !== player.accountId && (
-                <TapeButton title="Remove from league" variant="danger" onPress={() => confirmRemove(nameOf(player))} />
+                <TapeButton title="Remove from season" variant="danger" onPress={() => confirmRemove(nameOf(player))} />
               )}
             </JCard>
             <JCard>
@@ -80,9 +80,9 @@ export default function Player() {
               <FavoritesList favorites={player.favorites} empty="No favorites yet." />
             </JCard>
             <JCard>
-              <HandText>League history</HandText>
-              <LeagueGroup title="Active" empty="No active leagues." leagues={player.leagues.filter((l) => !l.concluded)} />
-              <LeagueGroup title="Past" empty="No past leagues yet." leagues={player.leagues.filter((l) => l.concluded)} />
+              <HandText>Season history</HandText>
+              <LeagueGroup title="Active" empty="No active seasons." leagues={player.leagues.filter((l) => !l.concluded)} />
+              <LeagueGroup title="Past" empty="No past seasons yet." leagues={player.leagues.filter((l) => l.concluded)} />
             </JCard>
             <JCard>
               <HandText>Besties</HandText>

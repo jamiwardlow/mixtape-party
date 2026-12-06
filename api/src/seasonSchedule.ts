@@ -1,7 +1,7 @@
 /**
  * The season schedule: generating a season from round 1's dates, and the rules for moving and
  * deleting a round. The planners are pure -- old schedule + change + now -> writes or a refusal --
- * and the functions at the bottom load a league's rounds under a lock and apply a plan in one
+ * and the functions at the bottom load a season's rounds under a lock and apply a plan in one
  * transaction, so a half-applied slide never leaves the schedule out of order (which
  * CURRENT_ROUND_CLAUSE cannot survive).
  *
@@ -67,7 +67,7 @@ const moveTo = (round: ScheduledRound, windows: RoundWindows): RoundWrite => ({
   clear: clearedReminders(round, windows),
 });
 
-/** The one definition of a well-formed round window, for league creation and the round PATCH. */
+/** The one definition of a well-formed round window, for season creation and the round PATCH. */
 export function checkDeadlineOrder(submissionAt: Date, guessingAt: Date): string | null {
   if (Number.isNaN(submissionAt.getTime()) || Number.isNaN(guessingAt.getTime())) {
     return 'submissionDeadline and guessingDeadline must be valid dates';
@@ -145,7 +145,7 @@ export function planRoundEdit(
   const shiftMs = guessingDeadline.getTime() - round.guessingDeadline.getTime();
   const later = shiftMs === 0 ? [] : season.filter((r) => r.roundNumber > round.roundNumber);
   // Monotonicity already implies every later round is unscored, but a legacy or hand-edited
-  // league need not be monotonic, so assert it rather than assume it.
+  // season need not be monotonic, so assert it rather than assume it.
   if (later.some((r) => isScored(r, now))) {
     return { refused: 'conflict', error: 'a later round of this season is already over and cannot be moved' };
   }
@@ -172,7 +172,7 @@ export function planRoundDelete(season: ScheduledRound[], roundId: string, now: 
   const round = season.find((r) => r.id === roundId);
   if (!round) return { refused: 'missing', error: 'round not found' };
   if (isScored(round, now)) return { refused: 'conflict', error: 'this round is over and can no longer be deleted' };
-  if (season.length <= 1) return { refused: 'conflict', error: 'a season needs at least one round; delete the league instead' };
+  if (season.length <= 1) return { refused: 'conflict', error: 'a season needs at least one round; delete the season instead' };
   const next = season.find((r) => r.roundNumber === round.roundNumber + 1);
   return { writes: next ? [moveTo(next, { ...next, submissionOpensAt: round.submissionOpensAt })] : [] };
 }
@@ -213,7 +213,7 @@ export async function insertSeason(
   return result.rows;
 }
 
-/** The league's rounds, locked for the rest of the transaction so two edits cannot interleave. */
+/** The season's rounds, locked for the rest of the transaction so two edits cannot interleave. */
 async function lockSeason(client: PoolClient, leagueId: string): Promise<ScheduledRound[]> {
   const result = await client.query<{
     id: string;

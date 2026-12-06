@@ -13,7 +13,7 @@ afterAll(async () => {
 });
 
 describe('seedDemo', () => {
-  it('builds leagues the real API serves, in each phase the screenshots need, and is re-runnable', async () => {
+  it('builds seasons the real API serves, in each phase the screenshots need, and is re-runnable', async () => {
     await seedDemo(testDb.pool, 'demo-password-1');
     await seedDemo(testDb.pool, 'demo-password-1'); // wipes and rebuilds without a unique violation
     const { app, pushChannel, emailChannel } = buildApp(testDb.pool);
@@ -36,7 +36,7 @@ describe('seedDemo', () => {
       'DEMOJUKE:1:results', 'DEMOJUKE:2:submission', 'DEMOJUKE:3:submission',
     ]);
 
-    // Demo hosts nothing, so a reviewer can delete the account (hosting a live league blocks that).
+    // Demo hosts nothing, so a reviewer can delete the account (hosting a live season blocks that).
     const hosted = await testDb.pool.query('SELECT 1 FROM leagues l JOIN accounts a ON a.id = l.host_account_id WHERE a.email = $1', [DEMO_EMAIL]);
     expect(hosted.rows).toHaveLength(0);
 

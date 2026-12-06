@@ -17,7 +17,7 @@ export interface Favorite {
 /**
  * The favorites list, shared by the editable /favorites screen and the read-only public profile.
  * Editable adds Play and Unfavorite; read-only has neither, since a preview is gated on the viewer
- * belonging to the track's league.
+ * belonging to the track's season.
  */
 export function FavoritesList({
   favorites,

@@ -25,7 +25,7 @@ test('policy names the real data and third parties', async () => {
 
 test('terms render', async () => {
   await render(<Terms />);
-  expect(screen.getByText('Be good to your league')).toBeTruthy();
+  expect(screen.getByText('Be good to your season')).toBeTruthy();
 });
 
 test('delete-account page explains the in-app path', async () => {

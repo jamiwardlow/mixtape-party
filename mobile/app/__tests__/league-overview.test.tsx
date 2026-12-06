@@ -142,7 +142,7 @@ const rosterRowFor = (player: { accountId: string; displayName: string }) => {
 
 beforeEach(() => jest.clearAllMocks());
 
-it('loads the league overview once and heads the page with the season’s progress', async () => {
+it('loads the season overview once and heads the page with the season’s progress', async () => {
   await show(inRound(submissionRound));
 
   expect(String((fetch as jest.Mock).mock.calls[0][0])).toContain('/leagues/league-1/overview');
@@ -270,19 +270,19 @@ it('prompts for an unset theme rather than heading a round with nothing', async 
   expect(screen.getByText('Theme not set yet')).toBeTruthy();
 });
 
-it('surfaces the invite code so anyone can top the league up', async () => {
+it('surfaces the invite code so anyone can top the season up', async () => {
   await show(inRound(submissionRound));
 
   expect(screen.getByText('Invite code: abc12')).toBeTruthy();
 });
 
-it('explains itself when the league cannot be loaded', async () => {
+it('explains itself when the season cannot be loaded', async () => {
   globalThis.fetch = jest.fn(
-    async () => new Response(JSON.stringify({ error: 'join the league before viewing it' }), { status: 403 }),
+    async () => new Response(JSON.stringify({ error: 'join the season before viewing it' }), { status: 403 }),
   ) as unknown as typeof fetch;
   await render(<LeagueOverview />);
 
-  await waitFor(() => expect(screen.getByText('join the league before viewing it')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('join the season before viewing it')).toBeTruthy());
 });
 
 it('links to the season wrap-up only once the season is concluded', async () => {

@@ -155,7 +155,7 @@ describe('runNotificationSweep', () => {
     expect(deps.emailChannel.sent[0].payload.appLink).toMatch(/^https:\/\/app\.test\/round\/.+\/guess$/);
   });
 
-  it('notifies every league member once results are ready, after the guessing deadline passes', async () => {
+  it('notifies every season member once results are ready, after the guessing deadline passes', async () => {
     const host = await createAccount(`host-${Math.random()}@example.com`);
     const other = await createAccount(`other-${Math.random()}@example.com`);
     const leagueId = await createLeague(host);
@@ -243,7 +243,7 @@ describe('runNotificationSweep', () => {
     expect((await testDb.pool.query("SELECT 1 FROM notifications WHERE type = 'results_ready'")).rowCount).toBe(0);
   });
 
-  it('reminds about round 1 only, when a league has just scheduled its whole season', async () => {
+  it('reminds about round 1 only, when a season has just scheduled its whole season', async () => {
     const { app } = buildApp(testDb.pool);
     const host = await signUp(app, `season-host-${Math.random()}@example.com`);
     const created = await request(app)

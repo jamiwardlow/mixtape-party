@@ -63,7 +63,7 @@ export const seasonConcludedSql = (league: string, now = 'now()') =>
      AND last_round.round_number >= ${league}.season_length AND ${roundSql('last_round', now).scored})`;
 
 /**
- * How to pick a league's current round now that every round of the season exists from creation
+ * How to pick a season's current round now that every round of the season exists from creation
  * (#74): the earliest unscored round, or the last round once the season is over. Plain
  * `round_number DESC` would name the final round of the season on day one.
  */

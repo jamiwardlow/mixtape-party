@@ -92,9 +92,9 @@ export default function JoinLeague() {
           • {player.displayName ?? 'A player'}
         </BodyText>
       ))}
-      {(error || over) && <ErrorNote>{error ?? 'This league is over'}</ErrorNote>}
+      {(error || over) && <ErrorNote>{error ?? 'This season is over'}</ErrorNote>}
       {over ? null : canJoin ? (
-        <TapeButton title={joining ? 'Joining…' : 'Join league'} onPress={join} disabled={joining} />
+        <TapeButton title={joining ? 'Joining…' : 'Join season'} onPress={join} disabled={joining} />
       ) : (
         <TapeButton title="Sign up to join" onPress={continueToJoin} />
       )}

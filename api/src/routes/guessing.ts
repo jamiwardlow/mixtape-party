@@ -262,7 +262,7 @@ export function createGuessingRouter(deps: GuessingDeps): Router {
       return;
     }
     if (!(await isLeagueMember(deps.pool, row.league_id, guessedAccountId))) {
-      res.status(400).json({ error: 'guessedAccountId must be a member of this round\'s league' });
+      res.status(400).json({ error: 'guessedAccountId must be a member of this round\'s season' });
       return;
     }
 

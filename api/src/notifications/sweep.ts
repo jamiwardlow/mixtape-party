@@ -14,10 +14,10 @@ export interface NotificationSweepDeps extends NotifierDeps {
   appBaseUrl?: string;
 }
 
-// ponytail: a single fixed fraction for both reminder types, not configurable per league/round.
-// Add a per-league setting if leagues ever want to tune how early they're reminded.
+// ponytail: a single fixed fraction for both reminder types, not configurable per season/round.
+// Add a per-season setting if seasons ever want to tune how early they're reminded.
 const REMINDER_REMAINING_FRACTION = 0.2;
-// ponytail: one fixed lead time for both last calls (#208). Make it per-league if leagues ask.
+// ponytail: one fixed lead time for both last calls (#208). Make it per-season if seasons ask.
 const LAST_CALL_HOURS = 3;
 
 // Rounds 2..N of a season are scheduled before anyone names them (#74), so every notification
@@ -145,7 +145,7 @@ const guessingLastCall: NotificationKind<DueRound> = {
 const submissionReminder: NotificationKind<DueRound> = {
   type: 'submission_reminder',
   // Keyed off submission_opens_at, not created_at: every round of a season is inserted at
-  // league creation, so created_at would make round 8's "window" span the whole season and its
+  // season creation, so created_at would make round 8's "window" span the whole season and its
   // reminder due on the first sweep. created_at is the fallback for rounds predating the
   // column, where the two were the same instant.
   dueSql: `SELECT ${ROUND_COLUMNS} FROM rounds
@@ -249,7 +249,7 @@ async function sweepKind(deps: NotificationSweepDeps, kind: NotificationKind<{ i
 /**
  * Builds each round's playlist as soon as submissions close, so players can open it while guessing.
  * A round with no export row yet is due, so a build that threw (no row written) retries next sweep.
- * Owned by the league host: round_exports needs an account, and the playlist is the round's anyway.
+ * Owned by the season host: round_exports needs an account, and the playlist is the round's anyway.
  */
 async function sweepPlaylists(deps: NotificationSweepDeps, now: Date): Promise<void> {
   if (!deps.playlists) return;
@@ -279,7 +279,7 @@ async function sweepPlaylists(deps: NotificationSweepDeps, now: Date): Promise<v
   }
 }
 
-/** Finds every due reminder/alert across all leagues and dispatches it, exactly once each. Safe to call repeatedly. */
+/** Finds every due reminder/alert across all seasons and dispatches it, exactly once each. Safe to call repeatedly. */
 export async function runNotificationSweep(deps: NotificationSweepDeps, now: Date = new Date()): Promise<void> {
   for (const kind of NOTIFICATION_KINDS) {
     // Built just before guessing_open, so it can link the one just built.

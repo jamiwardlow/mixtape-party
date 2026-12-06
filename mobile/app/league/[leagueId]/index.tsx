@@ -60,7 +60,7 @@ function DeleteLeague({ name, roundCount, onDelete }: { name: string; roundCount
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Delete league"
+          accessibilityLabel="Delete season"
           onPress={() => setConfirming(true)}
           style={({ focused }: WebState) => [
             { minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
@@ -68,7 +68,7 @@ function DeleteLeague({ name, roundCount, onDelete }: { name: string; roundCount
           ]}
         >
           <Text style={{ color: t.ink, opacity: 0.75, fontFamily: t.font.body, fontSize: 14, textDecorationLine: 'underline' }}>
-            Delete league
+            Delete season
           </Text>
         </Pressable>
       )}
@@ -81,7 +81,7 @@ export default function LeagueOverview() {
   const { profile } = useSession();
   const api = useApi();
   // Refetches on every focus: coming back from submit leaves this screen mounted, so it'd show stale state.
-  const { data: overview, error, reload } = useResource<Overview>(`/leagues/${leagueId}/overview`, 'Could not load this league');
+  const { data: overview, error, reload } = useResource<Overview>(`/leagues/${leagueId}/overview`, 'Could not load this season');
 
   if (!overview) {
     return (

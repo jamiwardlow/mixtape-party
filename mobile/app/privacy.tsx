@@ -15,7 +15,7 @@ export default function Privacy() {
           title: 'What we collect',
           body: [
             'Your email address, and a password (stored hashed) if you sign up with one.',
-            'Your display name and profile photo, if you add them. Your league sees these on rosters, guesses and results.',
+            'Your display name and profile photo, if you add them. Your season sees these on rosters, guesses and results.',
             'Your Expo push token, if you allow notifications, so we can send round reminders.',
             'What you do in the game: the tracks you submit, your guesses, comments and reactions, and your favorites.',
             'If you link Apple Music, your Apple Music account stays on your device. Mixtape Party never sees or stores your Music User Token.',
@@ -44,7 +44,7 @@ export default function Privacy() {
         {
           title: 'Who sees what',
           body: [
-            'Players in your leagues see your display name, photo, guesses, comments and reactions. Submissions stay anonymous until results are revealed.',
+            'Players in your seasons see your display name, photo, guesses, comments and reactions. Submissions stay anonymous until results are revealed.',
           ],
         },
         {
@@ -52,7 +52,7 @@ export default function Privacy() {
           body: [
             'Change your name or photo, or turn off push and email notifications, any time from My Account.',
             'You can unlink Apple Music any time from Settings. To revoke the access entirely, go to Settings → Privacy & Security → Media & Apple Music on your iPhone.',
-            `You can delete your account from My Account, or see mixtape-party.com/delete-account. Your email, password, name, photo and notification data are removed; your submitted songs and guesses stay in your leagues, no longer linked to you. If you can’t sign in, email ${CONTACT_EMAIL} from the address you signed up with.`,
+            `You can delete your account from My Account, or see mixtape-party.com/delete-account. Your email, password, name, photo and notification data are removed; your submitted songs and guesses stay in your seasons, no longer linked to you. If you can’t sign in, email ${CONTACT_EMAIL} from the address you signed up with.`,
           ],
         },
         {

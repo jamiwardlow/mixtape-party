@@ -61,7 +61,7 @@ Mark each item pass/fail; file a failure as its own issue and link it here.
 - [ ] Airplane mode on launch: friendly error, no crash
 - [ ] Airplane mode mid-session: actions fail with an error and recover when back online
 - [ ] Slow/flaky network doesn't leave permanent spinners
-- [ ] Invalid join code / deleted league shows a not-found state
+- [ ] Invalid join code / deleted season shows a not-found state
 
 ## Tablet layout
 `supportsTablet` is `false` in `mobile/app.json` (#135), so iPad isn't a supported device; skip iPad checks.

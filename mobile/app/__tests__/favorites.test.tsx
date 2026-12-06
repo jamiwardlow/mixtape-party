@@ -56,7 +56,7 @@ beforeEach(() => {
   mockProfile = undefined;
 });
 
-it('lists favorites with league and round theme', async () => {
+it('lists favorites with season and round theme', async () => {
   stubApi([fav(1), fav(2)]);
   await render(<Favorites />);
 

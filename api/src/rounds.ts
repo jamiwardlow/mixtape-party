@@ -1,4 +1,4 @@
-/** Loading rounds, leagues and players, and league membership: lookups shared by routes and domain modules. */
+/** Loading rounds, seasons and players, and season membership: lookups shared by routes and domain modules. */
 import type { Pool } from 'pg';
 import { CURRENT_ROUND_CLAUSE } from './roundTimeline.js';
 

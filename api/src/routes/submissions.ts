@@ -119,7 +119,7 @@ export function createSubmissionsRouter(deps: SubmissionsDeps): Router {
     }
 
     if (!(await isLeagueMember(deps.pool, round.leagueId, accountId))) {
-      res.status(403).json({ error: 'join the league before submitting to this round' });
+      res.status(403).json({ error: 'join the season before submitting to this round' });
       return;
     }
 

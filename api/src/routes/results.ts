@@ -62,7 +62,7 @@ export function createResultsRouter(deps: ResultsDeps): Router {
       avatarUrl: avatarUrlOf(id, found.avatar_updated_at),
       pronouns: found.pronouns,
       aboutMe: found.about_me,
-      // The id is only for leagues the viewer is in, so the app can link to a screen they can open.
+      // The id is only for seasons the viewer is in, so the app can link to a screen they can open.
       leagues: leagues.map(({ id: leagueId, name, concluded, seasonLength, joinedAt }) => ({
         ...(mine.some((m) => m.id === leagueId) && { id: leagueId }),
         name,
@@ -89,11 +89,11 @@ export function createResultsRouter(deps: ResultsDeps): Router {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const { leagueId } = req.params;
     if (!(await loadLeague(deps.pool, leagueId))) {
-      res.status(404).json({ error: 'league not found' });
+      res.status(404).json({ error: 'season not found' });
       return;
     }
     if (!(await isLeagueMember(deps.pool, leagueId, accountId))) {
-      res.status(403).json({ error: 'join the league before viewing its besties' });
+      res.status(403).json({ error: 'join the season before viewing its besties' });
       return;
     }
     const [guessedMe, iGuessed] = await Promise.all([
@@ -250,11 +250,11 @@ export function createResultsRouter(deps: ResultsDeps): Router {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const league = await loadLeague(deps.pool, req.params.leagueId);
     if (!league) {
-      res.status(404).json({ error: 'league not found' });
+      res.status(404).json({ error: 'season not found' });
       return;
     }
     if (!(await isLeagueMember(deps.pool, req.params.leagueId, accountId))) {
-      res.status(403).json({ error: 'join the league before viewing final standings' });
+      res.status(403).json({ error: 'join the season before viewing final standings' });
       return;
     }
 

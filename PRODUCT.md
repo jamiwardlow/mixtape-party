@@ -14,7 +14,7 @@ Friend groups playing a recurring music-guessing party game together, in casual/
 
 ## Product Purpose
 
-Friends join a shared "league." Each round has a theme; every player anonymously submits one track fitting the theme from any supported music service. Once submissions close, players guess who submitted which track. Results reveal the submitters, correct guessers, and round scores.
+Friends join a shared "season." Each round has a theme; every player anonymously submits one track fitting the theme from any supported music service. Once submissions close, players guess who submitted which track. Results reveal the submitters, correct guessers, and round scores.
 
 ## Positioning
 
@@ -25,7 +25,7 @@ A social music-discovery game built around anonymous submission + guessing, rath
 - Rounds move through three phases: submission → guessing → results.
 - Players search and submit from any supported music service (YouTube Music, Bandcamp) without linking an account; Bandcamp is embed/URL-only (no search API).
 - Track playback during guessing depends on whether the guesser can play that track's service in-app (deep link) vs. web fallback.
-- Leagues are joined via invite code/link.
+- Seasons are joined via invite code/link.
 - Cross-service playlist consolidation/export exists after rounds complete.
 - Notifications cover reminders and phase-transition alerts.
 

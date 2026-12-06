@@ -26,7 +26,7 @@ export function useProfile() {
       refreshed(await api('/accounts/me/avatar', { method: 'PUT', upload: { bytes, contentType: 'image/jpeg' }, fallback })),
     removeAvatar: async () => refreshed(await api('/accounts/me/avatar', { method: 'DELETE' })),
     async joinInvite(code: string) {
-      const r = await api(`/leagues/invite/${code}/join`, { method: 'POST', fallback: 'Could not join the league' });
+      const r = await api(`/leagues/invite/${code}/join`, { method: 'POST', fallback: 'Could not join the season' });
       // Cleared only once the server has answered: the code is persisted, so a request that never
       // lands (offline, API down) leaves it in place to retry on the next load instead of silently
       // dropping the join the invite link was opened for.

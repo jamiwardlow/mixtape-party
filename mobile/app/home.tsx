@@ -29,7 +29,7 @@ interface RoundSummary {
   /** Null until the host names the round -- the season is scheduled before its themes are. */
   theme: string | null;
   phase: RoundPhase;
-  /** False while the league is too small to guess in, even though the clock says guessing. */
+  /** False while the season is too small to guess in, even though the clock says guessing. */
   submitted: boolean;
   /** Your track is missing, or guesses are owed. */
   needsAction: boolean;
@@ -102,7 +102,7 @@ export default function Home() {
       if (!res.ok && res.status === 0) {
         return setJoinMessage("Couldn't reach the server to finish joining. We'll try again next time.");
       }
-      setJoinMessage(res.ok ? "You're in! Check the invite to see your new league." : "Couldn't finish joining that league.");
+      setJoinMessage(res.ok ? "You're in! Check the invite to see your new season." : "Couldn't finish joining that season.");
       if (res.ok) await loadLeagues();
     });
   }, [token, pendingInviteCode]);
@@ -139,7 +139,7 @@ export default function Home() {
       >
         {leagues.length === 0 && (
           <View style={{ width: "100%", gap: 12 }}>
-            <Label>No leagues yet.</Label>
+            <Label>No seasons yet.</Label>
           </View>
         )}
         {/* One tap, into the season page — it owns the phase CTA and links on to the schedule
@@ -207,7 +207,7 @@ export default function Home() {
         )}
       </ScrollView>
       <TapeButton
-        title="Create a league"
+        title="Create a season"
         onPress={() => router.push("/create-league")}
         variant="secondary"
       />

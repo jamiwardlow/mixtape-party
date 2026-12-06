@@ -187,7 +187,7 @@ export default function Account() {
     setAvatarBusy(false);
   }
 
-  const { data: leaguesBody, error: leaguesError } = useResource<{ leagues: LeagueRow[] }>('/leagues/mine', "Couldn't load your leagues.");
+  const { data: leaguesBody, error: leaguesError } = useResource<{ leagues: LeagueRow[] }>('/leagues/mine', "Couldn't load your seasons.");
   const leagues = leaguesBody?.leagues ?? null;
 
   const { data: bestiesBody, error: bestiesError } = useResource<{ guessedMe?: Bestie[]; iGuessed?: Bestie[] }>(
@@ -304,7 +304,7 @@ export default function Account() {
       <JCard>
         <HandText>Your name</HandText>
         <Label>
-          What the rest of your league sees on rosters, guesses and results. Leave it blank and you show up
+          What the rest of your season sees on rosters, guesses and results. Leave it blank and you show up
           as “A player”.
         </Label>
         <TapeInput
@@ -368,7 +368,7 @@ export default function Account() {
       </JCard>
       <JCard>
         <HandText>Notifications</HandText>
-        <Label>Reminders and updates about your leagues. Sign-in and password emails always send.</Label>
+        <Label>Reminders and updates about your seasons. Sign-in and password emails always send.</Label>
         {(
           [
             ['pushEnabled', 'Push notifications'],
@@ -383,15 +383,15 @@ export default function Account() {
         {prefsError && <ErrorNote>{prefsError}</ErrorNote>}
       </JCard>
       <JCard>
-        <HandText>League history</HandText>
+        <HandText>Season history</HandText>
         {leaguesError ? (
           <ErrorNote>{leaguesError}</ErrorNote>
         ) : !leagues ? (
           <ReelSpinner />
         ) : (
           <>
-            <LeagueGroup title="Active" empty="No active leagues." leagues={leagues.filter((l) => !l.concluded)} />
-            <LeagueGroup title="Past" empty="No past leagues yet." leagues={leagues.filter((l) => l.concluded)} />
+            <LeagueGroup title="Active" empty="No active seasons." leagues={leagues.filter((l) => !l.concluded)} />
+            <LeagueGroup title="Past" empty="No past seasons yet." leagues={leagues.filter((l) => l.concluded)} />
           </>
         )}
       </JCard>
@@ -418,7 +418,7 @@ export default function Account() {
           <>
             <Label>
               This can’t be undone. Your email, name, photo and settings are erased; your songs and guesses stay
-              in your leagues as “A player”. Enter your password (or your email, if you sign in without one) to confirm.
+              in your seasons as “A player”. Enter your password (or your email, if you sign in without one) to confirm.
             </Label>
             <TapeInput placeholder="Password or email" secureTextEntry value={proof} onChangeText={setProof} autoCapitalize="none" />
             {deleting ? <ReelSpinner /> : <TapeButton title="Delete my account" onPress={deleteAccount} />}

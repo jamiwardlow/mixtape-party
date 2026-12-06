@@ -59,7 +59,7 @@ describe('DELETE /accounts/me', () => {
     expect((await request(app).post('/accounts').send({ email: 'leaver@example.com', password: 'password123' })).status).toBe(201);
   });
 
-  it('leaves the league’s submissions, guesses and membership intact for everyone else', async () => {
+  it('leaves the season’s submissions, guesses and membership intact for everyone else', async () => {
     const { app } = buildApp(testDb.pool);
     const league = await createLeagueWithPlayers(app, 3);
     const leaver = league.members[1];
@@ -86,7 +86,7 @@ describe('DELETE /accounts/me', () => {
     expect(overview.status).toBe(200);
   });
 
-  it('unlinks reports they filed and clears removed-from-league marks, but keeps the shared playlist record', async () => {
+  it('unlinks reports they filed and clears removed-from-season marks, but keeps the shared playlist record', async () => {
     const { app } = buildApp(testDb.pool);
     const league = await createLeagueWithPlayers(app, 3);
     const leaver = league.members[1];

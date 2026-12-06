@@ -14,7 +14,7 @@ iPad is off (`supportsTablet: false`), so no iPad screenshots are needed.
 | Apple subtitle | 30 | `Everyone picks. You guess.` (26) |
 | Apple promotional text | 170 | `Pick a song for the theme, keep it secret, then guess who chose what. Playlists with your friends, with a game on top.` (118) |
 | Play short description | 80 | `Everyone secretly picks a song. You guess whose. A music game for friends.` (74) |
-| Apple keywords | 100 | `music,game,friends,playlist,party,guess,league,quiz,songs,social,bandcamp,youtube` (81) |
+| Apple keywords | 100 | `music,game,friends,playlist,party,guess,season,quiz,songs,social,bandcamp,youtube` (81) |
 | Apple primary category | | Music |
 | Apple secondary category | | Games > Music (or Social Networking) |
 | Play category | | Music & Audio (Play's Games > Music is for rhythm games, not this) |
@@ -31,7 +31,7 @@ trademarks; they're fine as honest descriptions of supported services but drop t
 ```
 Make a playlist with your friends, and turn it into a game.
 
-Start a league, invite your friends with a code or link, and play a round together. Every round has a theme. Everyone secretly picks one song that fits. When submissions close, the guessing begins: who picked which track?
+Start a season, invite your friends with a code or link, and play a round together. Every round has a theme. Everyone secretly picks one song that fits. When submissions close, the guessing begins: who picked which track?
 
 ONE ROUND, THREE STEPS
 1. Submit. Search for a track from any supported music service and send it in. Nobody sees who picked what.
@@ -51,12 +51,12 @@ Tracks play from their own services; we don't host any music.
 ```
 
 **VERIFY before pasting:** the "export to a playlist" and "react / comment / favorites" lines match what's shipped (they're from the
-code and landing page; delete any line that isn't live in the release build). "Play along with friends" should not claim a minimum or maximum league size.
+code and landing page; delete any line that isn't live in the release build). "Play along with friends" should not claim a minimum or maximum season size.
 
 ### What's new (first release)
 
 ```
-First release. Start a league, pick a song, and guess who picked what.
+First release. Start a season, pick a song, and guess who picked what.
 ```
 
 ## 2. Apple App Privacy labels
@@ -115,18 +115,18 @@ in `app.json`, or the `expo-audio` plugin's `microphonePermission: false`); I ha
 
 **Store review notes to paste (both stores):**
 ```
-Mixtape Party is a friends-only music guessing game. Users can interact only inside leagues they join by invite code.
+Mixtape Party is a friends-only music guessing game. Users can interact only inside seasons they join by invite code.
 Moderation: any comment or reply can be reported, and any player can be blocked from their profile or the results screen
 (blocked players' content is hidden from the blocker; manage the list under My Account). Terms of Use prohibit harassment and hate.
 Account deletion is in My Account > Delete account and at https://mixtape-party.com/delete-account.
 ```
-**Needed from you:** a demo account (email + password) and a seeded league for the reviewers. Apple rejects apps whose sign-in they can't use, and a
+**Needed from you:** a demo account (email + password) and a seeded season for the reviewers. Apple rejects apps whose sign-in they can't use, and a
 brand-new account lands on an empty home screen.
 
 ## 5. Screenshot shot list
 
 **Rules for every shot**
-- Use a seeded demo league with invented players and songs (no real people, no real friends' avatars). PRODUCT.md says not to fabricate evidence, so these are a labeled demo account, not testimonials.
+- Use a seeded demo season with invented players and songs (no real people, no real friends' avatars). PRODUCT.md says not to fabricate evidence, so these are a labeled demo account, not testimonials.
 - Capture from a real build (#133), not a web export. Keep the status bar clean (full battery, 9:41 on iOS, no notifications).
 - Anonymity: the Submit and Guess shots must not reveal who submitted a track.
 - Light theme only (the app has no dark mode). The Sticker Pop look (sunshine yellow, ink borders) is the brand; screenshots should be plain captures, optionally with a short Bagel Fat One caption added afterwards.
@@ -144,11 +144,11 @@ brand-new account lands on an empty home screen.
 **Shots, in order (first two matter most; they show in search results)**
 | # | Screen | File | What to show | Caption idea |
 | --- | --- | --- | --- | --- |
-| 1 | Home | `mobile/app/home.tsx` | Two or three leagues, one with a live round | Everyone picks a song. |
+| 1 | Home | `mobile/app/home.tsx` | Two or three seasons, one with a live round | Everyone picks a song. |
 | 2 | Submit | `mobile/app/round/[roundId]/submit.tsx` | A theme and a chosen track, submitter hidden | Pick one that fits the theme. |
 | 3 | Guess | `mobile/app/round/[roundId]/guess.tsx` | A track playing with the player roster to guess from | You guess whose. |
 | 4 | Results | `mobile/app/round/[roundId]/results.tsx` | Podium (top 3) with reactions | Find out who has taste. |
-| 5 | League | `mobile/app/league/[leagueId]/index.tsx` | Standings and roster | Keep score all season. |
+| 5 | Season | `mobile/app/league/[leagueId]/index.tsx` | Standings and roster | Keep score all season. |
 | 6 | Season final | `mobile/app/league/[leagueId]/final.tsx` | The finale | Crown a champion. |
 | 7 | Join with a code | `mobile/app/join/[code].tsx` | Invite screen | Bring your friends. |
 
@@ -160,5 +160,5 @@ Captions are optional. If you add them, use the fonts and colors in `DESIGN.md`.
 
 1. Support URL: is `https://mixtape-party.com/` enough, or do you want a `/support` page? Apple requires the support URL to be a real page with contact info.
 2. Block `RECORD_AUDIO`? (Section 3.)
-3. Demo account and seeded league for the reviewers.
+3. Demo account and seeded season for the reviewers.
 4. Apple secondary category: Games > Music or Social Networking.

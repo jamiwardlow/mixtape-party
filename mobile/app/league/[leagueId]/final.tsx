@@ -8,7 +8,7 @@ import { BodyText, ErrorNote, HandText, JCard, Label, ReelSpinner, Screen, TapeB
 
 export default function SeasonWrapUp() {
   const { leagueId } = useLocalSearchParams<{ leagueId: string }>();
-  const { data: overview, error } = useResource<Overview>(`/leagues/${leagueId}/overview`, 'Could not load this league');
+  const { data: overview, error } = useResource<Overview>(`/leagues/${leagueId}/overview`, 'Could not load this season');
   const { data: bestiesBody, error: bestiesError } = useResource<{ guessedMe?: Bestie[]; iGuessed?: Bestie[] }>(
     overview?.league.concluded ? `/leagues/${leagueId}/besties` : null,
     "Couldn't load your besties.",

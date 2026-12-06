@@ -1,4 +1,4 @@
-/** Who has blocked whom, and whether two accounts share a league. */
+/** Who has blocked whom, and whether two accounts share a season. */
 import type { Pool } from 'pg';
 
 export const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -14,7 +14,7 @@ export async function hasBlocked(pool: Pool, recipient: string, sender: string) 
   return !!(await pool.query('SELECT 1 FROM blocks WHERE blocker_id = $1 AND blocked_id = $2', [recipient, sender])).rowCount;
 }
 
-/** True when the two accounts are members of at least one common league. */
+/** True when the two accounts are members of at least one common season. */
 export async function sharesLeague(pool: Pool, a: string, b: string) {
   return !!(
     await pool.query(

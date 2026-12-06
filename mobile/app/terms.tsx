@@ -14,7 +14,7 @@ export default function Terms() {
           body: ['Keep your sign-in details to yourself. You’re responsible for what happens under your account.'],
         },
         {
-          title: 'Be good to your league',
+          title: 'Be good to your season',
           body: [
             'No harassment, hate, or anything illegal in names, photos or comments.',
             'Only submit music links you’re allowed to share. Tracks play from their own services (YouTube Music, Bandcamp); we don’t host the music. Apple Music is used to find songs and to add a playlist to your own library, and you need your own Apple Music subscription for that.',
@@ -25,7 +25,7 @@ export default function Terms() {
         {
           title: 'Your content',
           body: [
-            'You keep what you post. You let us store and show it to your league so the game works.',
+            'You keep what you post. You let us store and show it to your season so the game works.',
           ],
         },
         {

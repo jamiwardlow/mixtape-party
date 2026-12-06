@@ -157,7 +157,7 @@ export class YouTubeMusicAdapter implements MusicServiceAdapter {
     return results.find((hit) => sameId(hit) || isSameRecording(track, hit)) ?? null;
   }
 
-  /** A video id is 11 url-safe base64 characters; anything else (e.g. the fake demo-league picks) makes browse/edit_playlist 400 the whole batch. */
+  /** A video id is 11 url-safe base64 characters; anything else (e.g. the fake demo-season picks) makes browse/edit_playlist 400 the whole batch. */
   isTrackId(externalId: string): boolean {
     return /^[\w-]{11}$/.test(externalId);
   }

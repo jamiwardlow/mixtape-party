@@ -91,7 +91,7 @@ describe('listing favorites and previews (#107)', () => {
     });
   });
 
-  it('drops favorites from a league the caller has left', async () => {
+  it('drops favorites from a season the caller has left', async () => {
     const { app, roundId, a, favorite } = await setup();
     await closeGuessingWindow(testDb.pool, roundId);
     await favorite(a);

@@ -52,7 +52,7 @@ describe('GET /rounds/:roundId/guessing', () => {
     }
   });
 
-  it('includes the other league members as guessable players', async () => {
+  it('includes the other season members as guessable players', async () => {
     const { app } = buildApp();
     const { roundId, members } = await createLeagueWithPlayers(app, 4);
     await closeSubmissionWindow(roundId);
@@ -116,7 +116,7 @@ describe('GET /rounds/:roundId/guessing', () => {
     expect(res.status).toBe(404);
   });
 
-  it('rejects a requester who has not joined the league', async () => {
+  it('rejects a requester who has not joined the season', async () => {
     const { app } = buildApp();
     const { roundId } = await createLeagueWithPlayers(app, 4);
     await closeSubmissionWindow(roundId);
@@ -294,7 +294,7 @@ describe('POST /rounds/:roundId/submissions/:submissionId/guesses', () => {
     expect(res.status).toBe(400);
   });
 
-  it('rejects a guessedAccountId that is not a member of the league', async () => {
+  it('rejects a guessedAccountId that is not a member of the season', async () => {
     const { app } = buildApp();
     const { roundId, members, submissions } = await createLeagueWithPlayers(app, 4);
     await closeSubmissionWindow(roundId);

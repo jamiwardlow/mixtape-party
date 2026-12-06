@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 
 // The shelf delegates to the hub now: one tap, into the season page that owns the phase CTA.
-it('opens the season page for a league, not the phase screen', async () => {
+it('opens the season page for a season, not the phase screen', async () => {
   await render(<Home />);
 
   fireEvent.press(await screen.findByText(/Office League/));
@@ -53,21 +53,21 @@ it('opens the season page for a league, not the phase screen', async () => {
 });
 
 // Where the tap goes changed; what the card says did not — the shelf still reads at a glance.
-it('still says which phase each league is in', async () => {
+it('still says which phase each season is in', async () => {
   await render(<Home />);
 
   expect(await screen.findByText(/Guess the submitters/)).toBeTruthy();
 });
 
-// Two buttons per card to two league screens is the shelf becoming the hub it delegates to.
-it('no longer offers a second route into the same league', async () => {
+// Two buttons per card to two season screens is the shelf becoming the hub it delegates to.
+it('no longer offers a second route into the same season', async () => {
   await render(<Home />);
   await screen.findByText(/Office League/);
 
   expect(screen.queryByText('Season schedule')).toBeNull();
 });
 
-it('opens the season wrap-up for a concluded league', async () => {
+it('opens the season wrap-up for a concluded season', async () => {
   globalThis.fetch = jest.fn(
     async () => new Response(JSON.stringify({ leagues: [{ ...leagues[0], concluded: true }] }), { status: 200 }),
   ) as unknown as typeof fetch;
@@ -89,7 +89,7 @@ describe('sections', () => {
     ) as unknown as typeof fetch;
   };
 
-  it('splits leagues, expands In progress and collapses Finished by default', async () => {
+  it('splits seasons, expands In progress and collapses Finished by default', async () => {
     serve(mixed);
     await render(<Home />);
     expect(await screen.findByText(/Office League/)).toBeTruthy();
@@ -124,10 +124,10 @@ describe('sections', () => {
     expect(screen.queryByText(/In progress/)).toBeNull();
   });
 
-  it('keeps the empty state when there are no leagues', async () => {
+  it('keeps the empty state when there are no seasons', async () => {
     serve([]);
     await render(<Home />);
-    expect(await screen.findByText('No leagues yet.')).toBeTruthy();
+    expect(await screen.findByText('No seasons yet.')).toBeTruthy();
     expect(screen.queryByText(/Finished/)).toBeNull();
   });
 });

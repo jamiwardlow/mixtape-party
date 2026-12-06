@@ -29,7 +29,7 @@ function pick(testID: string, iso: string) {
   });
 }
 
-const create = () => fireEvent.press(screen.getByText('Create league'));
+const create = () => fireEvent.press(screen.getByText('Create season'));
 
 function lastPost() {
   const calls = (fetch as jest.Mock).mock.calls;

@@ -19,7 +19,7 @@ afterAll(async () => {
 
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-/** A league whose round is past submissions and already exported once, as the results screen does. */
+/** A season whose round is past submissions and already exported once, as the results screen does. */
 async function setup(youtubeAllowedEmails: string[] | null | undefined) {
   const built = buildApp(testDb.pool, { youtubeAllowedEmails });
   const league = await createLeagueWithPlayers(built.app, 4);

@@ -35,7 +35,7 @@ async function closeGuessingWindow(roundId: string) {
   await closeGuessingWindowFor(testDb.pool, roundId);
 }
 
-/** Every round of a league, oldest first -- the schedule POST /leagues derived. */
+/** Every round of a season, oldest first -- the schedule POST /leagues derived. */
 async function scheduleOf(leagueId: string) {
   const res = await testDb.pool.query<{
     id: string;
@@ -70,7 +70,7 @@ async function createSeason(app: Express, email: string, seasonLength = 4) {
 }
 
 describe('POST /leagues', () => {
-  it('creates a league with its first round and an invite code in one call', async () => {
+  it('creates a season with its first round and an invite code in one call', async () => {
     const { app } = buildApp();
     const host = await signUp(app, 'host@example.com');
 
@@ -267,7 +267,7 @@ describe('POST /leagues/invite/:code/join', () => {
   });
 
   // A linked service is export credential storage, not a precondition -- and since the linking
-  // screen was deleted, requiring one here locked every invitee out of every league.
+  // screen was deleted, requiring one here locked every invitee out of every season.
   it('joins with no linked music service', async () => {
     const { app } = buildApp();
     const host = await signUp(app, 'host6@example.com');
@@ -333,7 +333,7 @@ describe('GET /leagues/mine', () => {
     expect(res.status).toBe(401);
   });
 
-  it('lists the caller\'s leagues with the current round phase', async () => {
+  it('lists the caller\'s seasons with the current round phase', async () => {
     const { app } = buildApp();
     const host = await signUp(app, 'mine-host@example.com');
     await request(app)
@@ -469,13 +469,13 @@ describe('GET /leagues/mine', () => {
     expect(res.body.leagues[0].concluded).toBe(true);
   });
 
-  it('omits leagues the caller is not a member of', async () => {
+  it('omits seasons the caller is not a member of', async () => {
     const { app } = buildApp();
     const host = await signUp(app, 'mine-host3@example.com');
     await request(app)
       .post('/leagues')
       .set('Authorization', `Bearer ${host.token}`)
-      .send({ name: 'Other League', seasonLength: 8, ...round1 });
+      .send({ name: 'Other Season', seasonLength: 8, ...round1 });
     const other = await signUp(app, 'mine-other@example.com');
 
     const res = await request(app).get('/leagues/mine').set('Authorization', `Bearer ${other.token}`);
@@ -572,7 +572,7 @@ describe('PATCH /rounds/:roundId', () => {
     expect(res.body.leagues[0].round).toMatchObject({ number: 1, theme: 'Songs about rain' });
   });
 
-  it('403s a league member who is not the host', async () => {
+  it('403s a season member who is not the host', async () => {
     const { app } = buildApp();
     const { inviteCode, rounds } = await createSeason(app, 'patch-member-host@example.com');
     const player = await signUp(app, 'patch-member@example.com');
@@ -586,7 +586,7 @@ describe('PATCH /rounds/:roundId', () => {
     expect(res.status).toBe(403);
   });
 
-  it('403s someone outside the league', async () => {
+  it('403s someone outside the season', async () => {
     const { app } = buildApp();
     const { rounds } = await createSeason(app, 'patch-outsider-host@example.com');
     const outsider = await signUp(app, 'patch-outsider@example.com');
@@ -736,7 +736,7 @@ describe('PATCH /rounds/:roundId', () => {
     expect(after.slice(0, 3)).toEqual(rounds.slice(0, 3));
   });
 
-  // A hand-edited or legacy league need not be monotonic, so the guarantee that a slide only ever
+  // A hand-edited or legacy season need not be monotonic, so the guarantee that a slide only ever
   // touches future rounds is asserted rather than assumed.
   it('409s a slide that would move a round that is already over', async () => {
     const { app } = buildApp();
@@ -889,7 +889,7 @@ describe('PATCH /rounds/:roundId', () => {
   });
 });
 
-// The schedule screen (#77) needs every round of the league, not just the current one, plus
+// The schedule screen (#77) needs every round of the season, not just the current one, plus
 // whether the viewer is the host -- a member who sees edit affordances only finds out on the 403.
 describe('GET /leagues/:leagueId/rounds', () => {
   it('rejects requests without a session', async () => {
@@ -898,7 +898,7 @@ describe('GET /leagues/:leagueId/rounds', () => {
     expect((await request(app).get(`/leagues/${leagueId}/rounds`)).status).toBe(401);
   });
 
-  it('404s for an unknown league', async () => {
+  it('404s for an unknown season', async () => {
     const { app } = buildApp();
     const { host } = await createSeason(app, 'rounds-404@example.com');
     const res = await request(app)
@@ -907,7 +907,7 @@ describe('GET /leagues/:leagueId/rounds', () => {
     expect(res.status).toBe(404);
   });
 
-  it('403s someone who is not in the league', async () => {
+  it('403s someone who is not in the season', async () => {
     const { app } = buildApp();
     const { leagueId } = await createSeason(app, 'rounds-outsider-host@example.com');
     const outsider = await signUp(app, 'rounds-outsider@example.com');
@@ -981,14 +981,14 @@ describe('GET /leagues/:leagueId/overview', () => {
     expect((await request(app).get(`/leagues/${leagueId}/overview`)).status).toBe(401);
   });
 
-  it('404s for an unknown league', async () => {
+  it('404s for an unknown season', async () => {
     const { app } = buildApp();
     const { members } = await createLeagueWithPlayers(app, 4);
     const res = await overview(app, '00000000-0000-0000-0000-000000000000', members[0].token);
     expect(res.status).toBe(404);
   });
 
-  it('403s someone who is not in the league', async () => {
+  it('403s someone who is not in the season', async () => {
     const { app } = buildApp();
     const { leagueId } = await createLeagueWithPlayers(app, 4);
     const outsider = await signUp(app, 'overview-outsider@example.com');
@@ -1187,7 +1187,7 @@ describe('GET /leagues/:leagueId/overview', () => {
     expect(res.body.standings.map((s: { score: number }) => s.score)).toEqual([1, 1, 0, 0]);
   });
 
-  it('gives a non-host member the invite code so they can top the league up', async () => {
+  it('gives a non-host member the invite code so they can top the season up', async () => {
     const { app } = buildApp();
     const { leagueId, inviteCode, members } = await createLeagueWithPlayers(app, 4);
 
@@ -1259,14 +1259,14 @@ describe('GET /rounds/:roundId/overview', () => {
     expect(res.status).toBe(404);
   });
 
-  it('403s someone who is not in the round’s league', async () => {
+  it('403s someone who is not in the round’s season', async () => {
     const { app } = buildApp();
     const { roundId } = await createLeagueWithPlayers(app, 4);
     const outsider = await signUp(app, 'round-overview-outsider@example.com');
     expect((await roundOverview(app, roundId, outsider.token)).status).toBe(403);
   });
 
-  it('names the league so the page can get back to the season without a second request', async () => {
+  it('names the season so the page can get back to the season without a second request', async () => {
     const { app } = buildApp();
     const { leagueId, roundId, members } = await createLeagueWithPlayers(app, 4);
 
@@ -1328,7 +1328,7 @@ describe('GET /rounds/:roundId/overview', () => {
 });
 
 describe('DELETE /leagues/:leagueId', () => {
-  it('lets the host delete the league and its rounds, and 403s a member', async () => {
+  it('lets the host delete the season and its rounds, and 403s a member', async () => {
     const { app } = buildApp();
     const { host, leagueId, inviteCode } = await createSeason(app, 'delete-host@example.com');
     const player = await signUp(app, 'delete-member@example.com');

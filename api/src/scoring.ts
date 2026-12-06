@@ -30,7 +30,7 @@ export function countCorrectGuesses(guesses: GuessFacts[]): Map<string, number> 
 }
 
 /**
- * Shared by a round's results, final standings and the league overview. `winners` is everyone
+ * Shared by a round's results, final standings and the season overview. `winners` is everyone
  * tied at the top: no tiebreak, and nobody wins a scoreless board. Ranked by score then name so
  * ties come back in a stable order rather than whatever the roster query returned.
  */
@@ -46,7 +46,7 @@ export function scoreboard(
 }
 
 /**
- * Correct guesses per player across a league's *scored* rounds. A round still being guessed is
+ * Correct guesses per player across a season's *scored* rounds. A round still being guessed is
  * excluded: a running correct-guess count mid-round narrows what is left to guess, which is the
  * same leak the submitter list is withheld for.
  */
@@ -67,7 +67,7 @@ export async function correctGuessCounts(pool: Pool, leagueId: string): Promise<
 type Bestie = Player & { count: number };
 
 /**
- * The top 3 players paired with `accountId` by correct guesses across every league's scored
+ * The top 3 players paired with `accountId` by correct guesses across every season's scored
  * rounds, or just `leagueId`'s when given (same deadline rule as `correctGuessCounts`).
  * `guessedMe` = people who guessed my tracks; `iGuessed` = people whose tracks I guessed.
  */

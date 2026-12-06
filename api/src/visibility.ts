@@ -6,7 +6,7 @@ import { guessingOpened, isScored, roundPhase, type RoundSchedule } from './roun
 import { finishedGuessing, guessesRemaining } from './scoring.js';
 
 /**
- * Who can see and act on what in a league -- PRODUCT.md Principle 1 in one place. Routes ask this
+ * Who can see and act on what in a season -- PRODUCT.md Principle 1 in one place. Routes ask this
  * module rather than re-deriving the rule, so a privacy fix lands once for every screen.
  */
 
@@ -23,14 +23,14 @@ const CLOSED: Record<Gate, string> = {
   results: 'results are not available until the guessing deadline passes',
 };
 
-/** League members only, once the gate's deadline passes. */
+/** Season members only, once the gate's deadline passes. */
 export async function gateError(
   pool: Pool,
   viewerId: string,
   round: { leagueId: string } & Pick<RoundSchedule, 'submissionDeadline' | 'guessingDeadline'>,
   gate: Gate,
 ): Promise<GateError | null> {
-  if (!(await isLeagueMember(pool, round.leagueId, viewerId))) return { status: 403, error: 'join the league before viewing this round' };
+  if (!(await isLeagueMember(pool, round.leagueId, viewerId))) return { status: 403, error: 'join the season before viewing this round' };
   const open = gate === 'guessing' ? guessingOpened(round, new Date()) : isScored(round, new Date());
   return open ? null : { status: 403, error: CLOSED[gate] };
 }
@@ -70,7 +70,7 @@ export function maskBlocked<T extends { accountId: string; displayName: string |
 }
 
 /**
- * The league's members as `viewerId` sees them, in join order: avatar URLs resolved and blocked
+ * The season's members as `viewerId` sees them, in join order: avatar URLs resolved and blocked
  * players masked. Deleted accounts stay on it on purpose -- their membership, tracks and guesses
  * outlive them (see DELETE /accounts/me) and their scrubbed name already reads as "A player".
  */
@@ -111,7 +111,7 @@ export function emptyRoundActivity(): RoundActivity {
 }
 
 /**
- * A round as one viewer may see it. The league overview and #84's single-round view both draw
+ * A round as one viewer may see it. The season overview and #84's single-round view both draw
  * from here -- two copies of the anonymity branch is exactly how the leak ships.
  *
  * `submitters` is present while submissions are open -- nobody is guessing yet and nagging the
