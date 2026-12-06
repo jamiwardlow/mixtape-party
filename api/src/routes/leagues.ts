@@ -133,7 +133,7 @@ function parseRoundInput(
   return { theme: theme.trim(), submissionAt, guessingAt };
 }
 
-/** The account's seasons with their current round, for /seasons/mine and the public profile. */
+/** The account's seasons with their current round, for /leagues/mine and the public profile. */
 export async function listLeagues(pool: Pool, accountId: string, { remindingRoundId }: { remindingRoundId?: string } = {}) {
   const result = await pool.query<{
     league_id: string;
