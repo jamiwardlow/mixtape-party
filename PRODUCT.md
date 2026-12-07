@@ -26,12 +26,12 @@ A social music-discovery game built around anonymous submission + guessing, rath
 - Players search and submit from any supported music service (YouTube Music, Bandcamp) without linking an account; Bandcamp is embed/URL-only (no search API).
 - Track playback during guessing depends on whether the guesser can play that track's service in-app (deep link) vs. web fallback.
 - Seasons are joined via invite code/link.
-- Cross-service playlist consolidation/export exists after rounds complete.
+- Cross-service playlist export exists after rounds complete: YouTube (`watch_videos` link, optional OAuth save) and Apple Music (client-side MusicKit build from matched ids). Qobuz is blocked on partner API access (#257).
 - Notifications cover reminders and phase-transition alerts.
 
 ## Capabilities and Constraints
 
-- Two supported services, each with a distinct brand identity to surface per track: YouTube Music, Bandcamp.
+- Two submission services, each with a distinct brand identity to surface per track: YouTube Music, Bandcamp. Apple Music is a matching and export target only, not a submission source (its adapter is a fallback search/match source).
 - No official brand logo asset files are present in the repo yet — badges must be built from brand color + wordmark/monogram until real logo assets are supplied.
 - The mobile app uses the Sticker Pop design system (`DESIGN.md`, `mobile/lib/theme.ts`, `mobile/lib/ui.tsx`): plain React Native styles, no NativeWind, one light theme, no dark mode.
 - App icon, splash and Play store art (feature graphic, store icon) are done (#137).
