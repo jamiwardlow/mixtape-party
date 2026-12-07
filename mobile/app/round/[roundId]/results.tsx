@@ -76,14 +76,26 @@ function exportProblem({ service, status }: ServiceExport): string | null {
 }
 
 /** Your own comment on a track you guessed, editable here for as long as the results are up. */
-function MyComment({ saved, onSave }: { saved: string | null; onSave: (comment: string) => Promise<void> }) {
+function MyComment({
+  saved,
+  onSave,
+  mine,
+  actions,
+}: {
+  saved: string | null;
+  onSave: (comment: string) => Promise<void>;
+  mine?: Comment;
+  actions: ThreadActions;
+}) {
   const [draft, setDraft] = useState(saved ?? '');
   return (
     <View style={{ gap: 6 }}>
+      <Label>Your comment</Label>
       <TapeInput placeholder="Your comment on this track" value={draft} onChangeText={setDraft} maxLength={500} multiline />
       {draft.trim() !== (saved ?? '') ? (
         <TapeButton title="Save comment" variant="secondary" onPress={() => onSave(draft)} />
       ) : null}
+      {mine ? <Reactions reactions={mine.reactions} onToggle={(e) => actions.react(`/guesses/${mine.guessId}/reactions`, e)} /> : null}
     </View>
   );
 }
@@ -110,7 +122,10 @@ function TrackCard({
   onSaveComment: (comment: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(hasFocus(item, actions.focus));
-  const n = item.comments.length;
+  // Your own comment lives in MyComment; it only joins the folded list once someone has replied.
+  const mine = item.comments.find((c) => c.mine);
+  const threads = item.comments.filter((c) => !c.mine || c.replies.length > 0);
+  const n = threads.length;
   return (
     <JCard>
       <ServiceBadge service={item.service} />
@@ -148,7 +163,7 @@ function TrackCard({
       </View>
       {/* Your own comment is an input, not reading, so it stays above the fold. */}
       {item.yourGuess ? (
-        <MyComment key={item.yourGuess.comment ?? ''} saved={item.yourGuess.comment} onSave={onSaveComment} />
+        <MyComment key={item.yourGuess.comment ?? ''} saved={item.yourGuess.comment} onSave={onSaveComment} mine={mine} actions={actions} />
       ) : null}
       {n > 0 ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}>
@@ -157,7 +172,7 @@ function TrackCard({
           </HandText>
         </Pressable>
       ) : null}
-      {open ? item.comments.map((c) => <CommentThread key={c.guessId} comment={c} actions={actions} />) : null}
+      {open ? threads.map((c) => <CommentThread key={c.guessId} comment={c} actions={actions} />) : null}
     </JCard>
   );
 }

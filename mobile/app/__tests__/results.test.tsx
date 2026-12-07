@@ -181,6 +181,27 @@ describe('comment threads', () => {
     );
   });
 
+  it('keeps your own comment above the fold and out of the comment count', async () => {
+    const track = {
+      submissionId: 's1', service: 'youtube_music', title: 'T', artist: 'A', playback: { deepLink: 'x://t' }, comment: null,
+      submitter: { accountId: 'u1', displayName: 'Sam' }, correctGuessers: [], reactions: [], yourGuess: { comment: 'mine' },
+      comments: [{
+        guessId: 'g1', guesser: { accountId: 'me', displayName: 'Me' }, mine: true, comment: 'mine',
+        reactions: [{ emoji: '🔥', count: 1, mine: false }], replies: [],
+      }],
+    };
+    globalThis.fetch = jest.fn(async (url: string) =>
+      String(url).includes('/export')
+        ? new Response(JSON.stringify({ services: [] }), { status: 200 })
+        : ok({ ...results, tracks: [track] }),
+    ) as unknown as typeof fetch;
+    await render(<RoundResults />);
+
+    expect(await screen.findByText('Your comment')).toBeTruthy();
+    expect(screen.getByText('🔥 1')).toBeTruthy();
+    expect(screen.queryByText(/[▸▾] \d+ comment/)).toBeNull();
+  });
+
   it('nests replies under replies, and lets you delete only your own', async () => {
     const reply = (replyId: string, parentReplyId: string | null, mine: boolean, body: string) => ({
       replyId, parentReplyId, mine, author: { accountId: 'u9', displayName: 'Pat' }, body, createdAt: '', reactions: [],
