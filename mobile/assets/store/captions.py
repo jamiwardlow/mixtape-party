@@ -13,7 +13,7 @@ CAPTIONS = {
     "2-submit": "Pick one that fits the theme.",
     "3-guess": "You guess whose.",
     "4-results": "Find out who knows you best.",
-    "5-league": "Keep score all season.",
+    "5-season": "Keep score all season.",
     "6-final": "Crown a champion.",
     "7-join": "Bring your friends!",
 }
