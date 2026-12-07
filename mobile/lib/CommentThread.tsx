@@ -5,6 +5,7 @@ import { ReportBlock } from './Moderation';
 import { PlayerLink } from './PlayerLink';
 import { Reactions, type Reaction } from './Reactions';
 import { nameOf, type Player } from './rounds';
+import { useTheme } from './theme';
 import { BodyText, HandText, TapeButton, TapeInput } from './ui';
 
 export interface Reply {
@@ -108,12 +109,19 @@ function ReplyNode({
 }
 
 export function CommentThread({ comment, actions }: { comment: Comment; actions: ThreadActions }) {
+  const t = useTheme();
   const [reply, setReply] = useState('');
   return (
     <View style={{ gap: 6, ...(actions.focus === comment.guessId && { borderLeftWidth: 3, paddingLeft: 6 }) }}>
       {/* Your own comment is already on screen in its editor. */}
       {comment.mine ? null : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+        // A bubble, so a comment reads differently from the reactions chips under it.
+        <View
+          style={{
+            flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: 8,
+            backgroundColor: t.shellPressed, borderColor: t.ink, borderWidth: t.border, borderRadius: t.radius,
+          }}
+        >
           <PlayerLink accountId={comment.guesser.accountId}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Avatar size={20} label="" url={comment.guesser.avatarUrl} initial={comment.guesser.displayName?.[0] ?? '?'} />

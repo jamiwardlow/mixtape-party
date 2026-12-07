@@ -4,12 +4,26 @@ import { EmojiKeyboard } from 'rn-emoji-keyboard';
 import Svg, { Path } from 'react-native-svg';
 import { useApi } from './client';
 import { useTheme } from './theme';
-import { Chip, focusRing, type WebState } from './ui';
+import { nameOf, type Player } from './rounds';
+import { Chip, focusRing, Label, type WebState } from './ui';
 
 export interface Reaction {
   emoji: string;
   count: number;
   mine: boolean;
+  /** Everyone else who used this emoji (you are `mine`). Absent on payloads that don't carry identities. */
+  reactors?: Player[];
+}
+
+/** "Zachy and 1 other reacted 🔥": who else reacted, apart from the comment section. Null when nobody else did. */
+export function ReactionSummary({ reactions }: { reactions: Reaction[] }) {
+  const people = new Map<string, Player>();
+  for (const r of reactions) for (const p of r.reactors ?? []) people.set(p.accountId, p);
+  if (people.size === 0) return null;
+  const [first, ...rest] = [...people.values()];
+  const who = rest.length ? `${nameOf(first)} and ${rest.length} other${rest.length > 1 ? 's' : ''}` : nameOf(first);
+  const emoji = reactions.filter((r) => r.reactors?.length).map((r) => r.emoji).join(' ');
+  return <Label>{who} reacted {emoji}</Label>;
 }
 
 const TRAY_EMOJI = ['❤️', '😂', '🔥', '👏', '🔊', '😭', '🤘', '💀', '🎧', '🙌', '🥹', '🎉'];

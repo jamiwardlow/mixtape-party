@@ -340,6 +340,16 @@ describe('reactions and the fold', () => {
     ) as unknown as typeof fetch;
   }
 
+  it('summarises who reacted on its own line, apart from the comment count', async () => {
+    const zed = { accountId: 'u5', displayName: 'Zed' };
+    track.reactions = [{ emoji: '🔥', count: 2, mine: false, reactors: [zed, { accountId: 'u6', displayName: 'Al' }] }] as never;
+    stub();
+    await render(<RoundResults />);
+    expect(await screen.findByText('Zed and 1 other reacted 🔥')).toBeTruthy();
+    expect(screen.getByText('▸ 1 comment')).toBeTruthy();
+    track.reactions = [{ emoji: '🔥', count: 1, mine: false }];
+  });
+
   it('adds a reaction from the tray, then closes it', async () => {
     stub();
     await render(<RoundResults />);

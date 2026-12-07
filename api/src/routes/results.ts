@@ -193,12 +193,13 @@ export function createResultsRouter(deps: ResultsDeps): Router {
       ).rows.map((r) => r.submission_id),
     );
     const reactionsFor = (targetId: string) => {
-      const counts = new Map<string, { emoji: string; count: number; mine: boolean }>();
+      const counts = new Map<string, { emoji: string; count: number; mine: boolean; reactors: Player[] }>();
       for (const r of reactionsResult.rows) {
         if ((r.submission_id ?? r.guess_id ?? r.reply_id) !== targetId || blocked.has(r.account_id)) continue;
-        const entry = counts.get(r.emoji) ?? { emoji: r.emoji, count: 0, mine: false };
+        const entry = counts.get(r.emoji) ?? { emoji: r.emoji, count: 0, mine: false, reactors: [] };
         entry.count += 1;
-        entry.mine ||= r.account_id === accountId;
+        if (r.account_id === accountId) entry.mine = true;
+        else entry.reactors.push(playerOf(r.account_id)); // others only; `mine` covers you
         counts.set(r.emoji, entry);
       }
       return [...counts.values()];

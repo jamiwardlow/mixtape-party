@@ -104,10 +104,10 @@ describe('guess comments, replies and reactions (#101)', () => {
     await react(`/guesses/${guessId}/reactions`, c, '👍🏽');
 
     let thread = (await results(c)).comments[0];
-    expect(thread.reactions).toEqual([{ emoji: '🔥', count: 1, mine: true }]);
+    expect(thread.reactions).toEqual([{ emoji: '🔥', count: 1, mine: true, reactors: [] }]);
     expect(thread.replies[0]).toMatchObject({ body: 'it was me', author: { accountId: b.accountId } });
-    expect(thread.replies[0].reactions).toEqual([{ emoji: '😂', count: 1, mine: true }]);
-    expect((await results(a)).comments[0].reactions[0].mine).toBe(false);
+    expect(thread.replies[0].reactions).toEqual([{ emoji: '😂', count: 1, mine: true, reactors: [] }]);
+    expect((await results(a)).comments[0].reactions[0]).toMatchObject({ mine: false, reactors: [{ accountId: c.accountId }] });
 
     expect((await react(`/guesses/${guessId}/reactions`, c, '🔥')).body.reacted).toBe(false);
     thread = (await results(c)).comments[0];
@@ -185,7 +185,7 @@ describe('guess comments, replies and reactions (#101)', () => {
     pushChannel.sent.length = 0;
 
     await closeGuessingWindow(testDb.pool, roundId);
-    expect((await results(c)).reactions).toEqual([{ emoji: '🎸', count: 1, mine: true }]);
+    expect((await results(c)).reactions).toEqual([{ emoji: '🎸', count: 1, mine: true, reactors: [] }]);
     await request(app).post(path).set(auth(c)).send({ emoji: '🎉' });
     await vi.waitFor(() => expect(pushChannel.sent).toHaveLength(1));
   });

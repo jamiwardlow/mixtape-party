@@ -10,7 +10,7 @@ import { ResourceGate, useApi, useResource } from '../../../lib/client';
 import { CommentThread, type Comment, type ThreadActions } from '../../../lib/CommentThread';
 import { PlayerLink } from '../../../lib/PlayerLink';
 import { submissionPreviewPath, usePreview } from '../../../lib/preview';
-import { FavoriteHeart, Reactions, type Reaction } from '../../../lib/Reactions';
+import { FavoriteHeart, ReactionSummary, Reactions, type Reaction } from '../../../lib/Reactions';
 import { useRoundExport, useTrackReactions, type ServiceExport } from '../../../lib/roundTracks';
 import { nameOf, playbackHref, type Playback, type Player, type Score, type ServiceName } from '../../../lib/rounds';
 import { StandingRows } from '../../../lib/Standings';
@@ -143,6 +143,7 @@ function TrackCard({
       {item.note && <BodyText>“{item.note}”</BodyText>}
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flex: 1 }}>
+          <ReactionSummary reactions={item.reactions} />
           <Reactions reactions={item.reactions} onToggle={onReact} />
         </View>
         <FavoriteHeart favorited={item.favorited} onPress={() => favorite.toggle(item.submissionId, item.favorited)} />
