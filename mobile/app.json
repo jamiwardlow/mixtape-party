@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mixtape Party",
     "slug": "mobile",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "scheme": "mixtapeparty",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
