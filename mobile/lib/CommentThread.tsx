@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { Avatar } from './Avatar';
 import { ReportBlock } from './Moderation';
 import { PlayerLink } from './PlayerLink';
@@ -33,6 +33,28 @@ export interface ThreadActions {
   react: (path: string, emoji: string) => Promise<void>;
   /** Comment or reply a link or push pointed at; drawn with a marker. */
   focus?: string;
+}
+
+const URL_RE = /(https?:\/\/[^\s]+)/g;
+
+/** Comment text with http(s) URLs as tappable links. Trailing punctuation stays outside the link. */
+export function Linkified({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(URL_RE).map((part, i) => {
+        if (i % 2 === 0) return part;
+        const url = part.replace(/[.,;:!?)\]]+$/, '');
+        return (
+          <Text key={i}>
+            <Text style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => Linking.openURL(url)}>
+              {url}
+            </Text>
+            {part.slice(url.length)}
+          </Text>
+        );
+      })}
+    </>
+  );
 }
 
 /** A reply, the replies under it, and the controls its viewer is allowed: anyone replies, only its author edits or deletes. */
@@ -81,7 +103,7 @@ function ReplyNode({
             </View>
           </PlayerLink>
         )}
-        <BodyText>{reply.body}</BodyText>
+        <BodyText><Linkified text={reply.body} /></BodyText>
       </View>
       <Reactions reactions={reply.reactions} onToggle={(e) => actions.react(`/replies/${reply.replyId}/reactions`, e)} />
       <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -128,7 +150,7 @@ export function CommentThread({ comment, actions }: { comment: Comment; actions:
               <HandText>{nameOf(comment.guesser)}</HandText>
             </View>
           </PlayerLink>
-          <BodyText>“{comment.comment}”</BodyText>
+          <BodyText>“<Linkified text={comment.comment} />”</BodyText>
         </View>
       )}
       {comment.mine ? null : <ReportBlock author={comment.guesser} targetType="comment" targetId={comment.guessId} />}
