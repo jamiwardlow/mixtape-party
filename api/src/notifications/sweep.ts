@@ -217,7 +217,7 @@ const guessingOpen: NotificationKind<DueRound> = {
   async message(round, deps) {
     return {
       title: `Round ${round.round_number}: guessing is open`,
-      body: `Submissions are in for "${round.theme}". Guess who submitted each track, and add the playlist to Apple Music or YouTube Music from the round.`,
+      body: `Submissions are in for "${round.theme}". Guess who submitted each track!`,
       appLink: appLink(deps, `/round/${round.id}/guess`),
       appLinkLabel: 'Guess & save the playlist',
       data: { roundId: round.id },
