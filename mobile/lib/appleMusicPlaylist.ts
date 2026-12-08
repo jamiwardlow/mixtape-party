@@ -76,5 +76,5 @@ export async function addToAppleMusic(api: Api, roundId: string, name: string, a
   return { ok: true, libraryPlaylistId: created.id, existing: false };
 }
 
-/** Where "Open in Apple Music" goes. */
-export const appleLibraryPlaylistUrl = (id: string) => `https://music.apple.com/library/playlist/${id}`;
+/** Where "Open in Apple Music" goes. Without the storefront segment Apple answers "Item Not Available". Library ids are per-account, so "us" works for any storefront. */
+export const appleLibraryPlaylistUrl = (id: string) => `https://music.apple.com/us/library/playlist/${id}`;

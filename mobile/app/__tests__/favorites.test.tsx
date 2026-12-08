@@ -16,7 +16,7 @@ const mockWrite = jest.fn();
 jest.mock('../../lib/appleMusicAuth', () => ({ appleMusicSupported: true }));
 jest.mock('../../lib/appleMusicPlaylist', () => ({
   writeApplePlaylist: (...a: unknown[]) => mockWrite(...a),
-  appleLibraryPlaylistUrl: (id: string) => `https://music.apple.com/library/playlist/${id}`,
+  appleLibraryPlaylistUrl: (id: string) => `https://music.apple.com/us/library/playlist/${id}`,
 }));
 jest.mock('../../lib/preview', () => ({
   // A tap on a track with no preview, and no playback link to fall back to.
@@ -185,7 +185,7 @@ it('exports to Apple Music when that is the chosen service', async () => {
   await waitFor(() => screen.getByText('Open playlist'));
   expect(mockWrite).toHaveBeenCalledWith(expect.anything(), 'Mixtape Party favorites', ['11', '22']);
   await fireEvent.press(screen.getByText('Open playlist'));
-  expect(mockOpenURL).toHaveBeenCalledWith('https://music.apple.com/library/playlist/p.abc');
+  expect(mockOpenURL).toHaveBeenCalledWith('https://music.apple.com/us/library/playlist/p.abc');
   const put = (globalThis.fetch as jest.Mock).mock.calls.find(([u]) => String(u).endsWith('/favorites/apple-playlist'));
   expect(put[1]).toMatchObject({ method: 'PUT', body: JSON.stringify({ libraryPlaylistId: 'p.abc' }) });
 });
@@ -199,5 +199,5 @@ it('offers the stored Apple library playlist after a reload (#254)', async () =>
   await waitFor(() => screen.getByText('Open playlist'));
   expect(screen.getByText('Not there? Export again')).toBeTruthy();
   await fireEvent.press(screen.getByText('Open playlist'));
-  expect(mockOpenURL).toHaveBeenCalledWith('https://music.apple.com/library/playlist/p.old');
+  expect(mockOpenURL).toHaveBeenCalledWith('https://music.apple.com/us/library/playlist/p.old');
 });
