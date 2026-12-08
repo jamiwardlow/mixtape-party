@@ -6,7 +6,7 @@
 
 ios
 
-Native mobile (Expo/React Native, Expo Router), targeting iOS and Android with one shared design language — no per-OS (Cupertino vs. Material) divergence.
+Expo/React Native (Expo Router) targeting iOS, Android and web with one shared design language — no per-OS (Cupertino vs. Material) divergence. The web client is the same Expo app, served at `mixtape-party.com` alongside a standalone marketing landing page.
 
 ## Users
 
@@ -23,18 +23,22 @@ A social music-discovery game built around anonymous submission + guessing, rath
 ## Operating Context
 
 - Rounds move through three phases: submission → guessing → results.
-- Players search and submit from any supported music service (YouTube Music, Bandcamp) without linking an account; Bandcamp is embed/URL-only (no search API).
-- Track playback during guessing depends on whether the guesser can play that track's service in-app (deep link) vs. web fallback.
+- Players search and submit without linking an account: one search field (YouTube Music first, Apple Music only as a fallback match source), or paste a YouTube Music or Bandcamp track link. Bandcamp is link-only (no search API; album links are rejected).
+- Track playback during guessing depends on whether the guesser can play that track's service in-app (deep link) vs. web fallback. Tracks with no playable clip show "No clip", and the submit step warns about them.
+- At guessing-open, picks are matched across services (YouTube Music, Apple Music) and the match is checked against track duration.
+- Players choose a "listen on" service (Apple Music or YouTube Music; one-time prompt plus a Settings row) that decides where exported playlists open. Choosing one also links it.
+- Results include reactions and comments on picks. Players can also save favorites and export them as a playlist.
 - Seasons are joined via invite code/link.
-- Cross-service playlist export exists after rounds complete: YouTube (`watch_videos` link, optional OAuth save) and Apple Music (client-side MusicKit build from matched ids). Qobuz is blocked on partner API access (#257).
-- Notifications cover reminders and phase-transition alerts.
+- Cross-service playlist export is available on the guess screen and in the guessing-open email: YouTube (`watch_videos` link, optional "Save to my YouTube" via Google OAuth) and Apple Music (client-side MusicKit build from matched ids, written to the player's library). Qobuz is blocked on partner API access (#257).
+- Notifications (email and push) cover reminders and phase-transition alerts, driven by a per-minute sweep.
+- Accounts use email/password plus Google and Apple sign-in, with password reset and in-app account deletion.
 
 ## Capabilities and Constraints
 
 - Two submission services, each with a distinct brand identity to surface per track: YouTube Music, Bandcamp. Apple Music is a matching and export target only, not a submission source (its adapter is a fallback search/match source).
 - No official brand logo asset files are present in the repo yet — badges must be built from brand color + wordmark/monogram until real logo assets are supplied.
-- The mobile app uses the Sticker Pop design system (`DESIGN.md`, `mobile/lib/theme.ts`, `mobile/lib/ui.tsx`): plain React Native styles, no NativeWind, one light theme, no dark mode.
-- App icon, splash and Play store art (feature graphic, store icon) are done (#137).
+- The mobile app uses the Sticker Pop design system (`DESIGN.md`, `mobile/lib/theme.ts`, `mobile/lib/ui.tsx`): plain React Native styles, no NativeWind, light and dark themes that follow the OS setting (dark: "Die-cut Violet, black cards", #198).
+- App icon, splash and Play store art (feature graphic, store icon) are done (#137). Store listing drafts are in `docs/store-listing.md`.
 
 ## Brand Commitments
 
