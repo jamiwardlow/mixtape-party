@@ -42,6 +42,15 @@ export default function Privacy() {
           ],
         },
         {
+          title: 'How we protect your data',
+          body: [
+            'Sensitive data means your password and, if you link YouTube, the Google access token we hold for you. Passwords are stored only as salted hashes, never in plain text. The YouTube token is encrypted with AES-256-GCM before it is saved, and the encryption key lives in Google Cloud Secret Manager, separate from the database.',
+            'All traffic between the app and our servers uses HTTPS (TLS). Our database and server hosts encrypt stored data at rest.',
+            'Only the developer who runs Mixtape Party has access to production systems, and only to operate and fix the service. Secrets are kept out of our source code. We use the YouTube token only to create playlists you ask for, and we never use it to read your YouTube data.',
+            'Unlinking YouTube, or deleting your account, deletes the stored token.',
+          ],
+        },
+        {
           title: 'Who sees what',
           body: [
             'Players in your seasons see your display name, photo, guesses, comments and reactions. Submissions stay anonymous until results are revealed.',
