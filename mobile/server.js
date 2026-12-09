@@ -17,6 +17,8 @@ app.get('/app-store-badge.svg', (_req, res) => res.sendFile(path.join(__dirname,
 app.get('/email-badge.png', (_req, res) => res.sendFile(path.join(__dirname, 'email-badge.png')));
 app.get('/email-badge-dark.png', (_req, res) => res.sendFile(path.join(__dirname, 'email-badge-dark.png')));
 app.get('/og-image.png', (_req, res) => res.sendFile(path.join(__dirname, 'og-image.png')));
+// App icon for Apple's MusicKit "access request" screen (app.icon in lib/appleMusicAuth.web.ts).
+app.get('/apple-music-icon.png', (_req, res) => res.sendFile(path.join(__dirname, 'assets/icon.png')));
 app.get('/landing-favicon.svg', (_req, res) => res.sendFile(path.join(__dirname, 'landing-favicon.svg')));
 // Universal links / Android app links (#142). Served here, not from public/, because static
 // middleware skips dotfile dirs and AASA has no extension. Set APPLE_TEAM_ID and

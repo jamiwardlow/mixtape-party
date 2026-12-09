@@ -5,7 +5,7 @@ export const appleMusicSupported = true;
 const SDK = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
 
 type MusicKitInstance = { authorize(): Promise<string | undefined>; isAuthorized?: boolean; unauthorize?(): Promise<unknown> };
-type MusicKitGlobal = { configure(c: { developerToken: string; app: { name: string; build: string } }): Promise<MusicKitInstance> };
+type MusicKitGlobal = { configure(c: { developerToken: string; app: { name: string; build: string; icon?: string } }): Promise<MusicKitInstance> };
 
 let loading: Promise<MusicKitGlobal> | null = null;
 
@@ -46,7 +46,7 @@ let prepared: { developerToken: string; music: MusicKitInstance } | null = null;
 export async function prepareAppleMusic(developerToken: string): Promise<void> {
   if (prepared?.developerToken === developerToken) return;
   const MusicKit = await loadMusicKit();
-  prepared = { developerToken, music: await MusicKit.configure({ developerToken, app: { name: 'Mixtape Party', build: '1' } }) };
+  prepared = { developerToken, music: await MusicKit.configure({ developerToken, app: { name: 'Mixtape Party', build: '1', icon: 'https://mixtape-party.com/apple-music-icon.png' } }) };
 }
 
 /** MusicKit keeps its own copy of the token in the browser and authorize() can hand back a dead one; drop it before a relink. */
