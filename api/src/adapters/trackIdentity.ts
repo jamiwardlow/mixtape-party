@@ -17,8 +17,12 @@ export function titleKey(title: string): string {
   );
 }
 
-/** First credited artist: "Daft Punk, Pharrell Williams & Nile Rodgers" → "daftpunk". */
-export const primaryArtistKey = (artist: string) => normalize(artist.split(/,|&|\s(?:feat\.?|ft\.|featuring)\s/i)[0]);
+/** Every credited artist, "The" dropped (catalogs disagree on it): "The Toadies" → {"toadies"}; "A, B & C" → {a, b, c}. */
+export const artistKeys = (artist: string) =>
+  artist
+    .split(/,|&|\sand\s|\s(?:feat\.?|ft\.|featuring|with)\s/i)
+    .map((a) => normalize(a.trim().replace(/^the\s+/i, '')))
+    .filter(Boolean);
 
 /** A submitted duration: absent, or a positive integer of milliseconds. `false` = invalid. */
 export const parseDurationMs = (value: unknown): number | undefined | false =>
@@ -28,8 +32,13 @@ export const parseDurationMs = (value: unknown): number | undefined | false =>
 export const sameDuration = (a?: number | null, b?: number | null): boolean =>
   a == null || b == null || Math.abs(a - b) <= 2000;
 
+const sharesArtist = (a: string, b: string) => {
+  const keys = artistKeys(b);
+  return artistKeys(a).some((k) => keys.includes(k));
+};
+
 /**
- * Whether `hit` is the same recording as `track`: title (sans feat./remaster) and primary artist agree,
+ * Whether `hit` is the same recording as `track`: title (sans feat./remaster) agrees, at least one credited artist is shared,
  * and so does the duration within 2 s. All-non-Latin names normalize to '' and never match.
  * Duration is skipped when either side lacks one (rows stored before #248, Bandcamp).
  */
@@ -38,7 +47,7 @@ export function isSameRecording(track: TrackRef, hit: TrackRef): boolean {
   return (
     title !== '' &&
     title === titleKey(hit.title) &&
-    primaryArtistKey(track.artist) === primaryArtistKey(hit.artist) &&
+    sharesArtist(track.artist, hit.artist) &&
     sameDuration(track.durationMs, hit.durationMs)
   );
 }

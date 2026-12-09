@@ -26,3 +26,18 @@ describe('isSameRecording', () => {
     expect(isSameRecording(t('夜に駆ける', 'YOASOBI'), t('夜に駆ける', 'YOASOBI'))).toBe(false);
   });
 });
+
+describe('isSameRecording artist credits', () => {
+  const t = (title: string, artist: string) => ({ title, artist });
+  it('ignores a leading "The"', () => {
+    expect(isSameRecording(t('Possum Kingdom', 'The Toadies'), t('Possum Kingdom', 'Toadies'))).toBe(true);
+  });
+  it('matches any credited artist, not just the first', () => {
+    expect(
+      isSameRecording(t('Pierrot lunaire: Der Dandy', 'Jan DeGaetani'), t('Pierrot lunaire: Der Dandy', 'Arthur Weisberg, Contemporary Chamber Ensemble & Jan De Gaetani')),
+    ).toBe(true);
+  });
+  it('still rejects a different artist', () => {
+    expect(isSameRecording(t('Possum Kingdom', 'The Toadies'), t('Possum Kingdom', 'Ryan Bingham'))).toBe(false);
+  });
+});
