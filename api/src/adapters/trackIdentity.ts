@@ -20,7 +20,7 @@ export function titleKey(title: string): string {
 /** Every credited artist, "The" dropped (catalogs disagree on it): "The Toadies" → {"toadies"}; "A, B & C" → {a, b, c}. */
 export const artistKeys = (artist: string) =>
   artist
-    .split(/,|&|\sand\s|\s(?:feat\.?|ft\.|featuring|with)\s/i)
+    .split(/,|&|\sand\s|\sw\/\s*|\s(?:feat\.?|ft\.|featuring|with)\s/i)
     .map((a) => normalize(a.trim().replace(/^the\s+/i, '')))
     .filter(Boolean);
 

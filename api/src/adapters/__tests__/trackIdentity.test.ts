@@ -37,6 +37,11 @@ describe('isSameRecording artist credits', () => {
       isSameRecording(t('Pierrot lunaire: Der Dandy', 'Jan DeGaetani'), t('Pierrot lunaire: Der Dandy', 'Arthur Weisberg, Contemporary Chamber Ensemble & Jan De Gaetani')),
     ).toBe(true);
   });
+  it('splits credits on "w/"', () => {
+    expect(
+      isSameRecording(t('Pierrot lunaire, Op. 21: Part I, Der Dandy', 'Jan DeGaetani w/ The Contemporary Chamber Ensemble'), t('Pierrot lunaire, Op. 21: Part I, Der Dandy', 'Arthur Weisberg, Contemporary Chamber Ensemble & Jan De Gaetani')),
+    ).toBe(true);
+  });
   it('still rejects a different artist', () => {
     expect(isSameRecording(t('Possum Kingdom', 'The Toadies'), t('Possum Kingdom', 'Ryan Bingham'))).toBe(false);
   });
