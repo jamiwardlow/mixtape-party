@@ -4,7 +4,7 @@ export const appleMusicSupported = true;
 
 const SDK = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
 
-type MusicKitInstance = { authorize(): Promise<string | undefined> };
+type MusicKitInstance = { authorize(): Promise<string | undefined>; isAuthorized?: boolean; unauthorize?(): Promise<unknown> };
 type MusicKitGlobal = { configure(c: { developerToken: string; app: { name: string; build: string } }): Promise<MusicKitInstance> };
 
 let loading: Promise<MusicKitGlobal> | null = null;
@@ -47,6 +47,12 @@ export async function prepareAppleMusic(developerToken: string): Promise<void> {
   if (prepared?.developerToken === developerToken) return;
   const MusicKit = await loadMusicKit();
   prepared = { developerToken, music: await MusicKit.configure({ developerToken, app: { name: 'Mixtape Party', build: '1' } }) };
+}
+
+/** MusicKit keeps its own copy of the token in the browser and authorize() can hand back a dead one; drop it before a relink. */
+export async function resetAppleMusicAuth(): Promise<void> {
+  const music = prepared?.music;
+  if (music?.isAuthorized) await music.unauthorize?.().catch(() => {});
 }
 
 export async function authorizeAppleMusic(developerToken: string): Promise<string | null> {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
-import { appleMusicState } from './appleMusic';
+import { appleMusicState, linkAppleMusic, warmAppleMusic, type AppleMusicState } from './appleMusic';
 import { addToAppleMusic, appleLibraryPlaylistUrl } from './appleMusicPlaylist';
 import { appleMusicSupported } from './appleMusicAuth';
 import { useApi } from './client';
@@ -9,13 +9,18 @@ import { ErrorNote, JCard, Label, TapeButton } from './ui';
 /** "Add to Apple Music" for any player who has linked (#207); the playlist is written from this device. */
 export function AddToAppleMusic({ roundId, onShown }: { roundId: string; onShown?: (shown: boolean) => void }) {
   const api = useApi();
-  const [linked, setLinked] = useState(false);
+  const [state, setState] = useState<AppleMusicState>('unlinked');
+  const linked = state !== 'unlinked';
   const [playlistId, setPlaylistId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false); // a second tap mid-write must not start a second create
 
   useEffect(() => {
-    if (appleMusicSupported) void appleMusicState().then((s) => setLinked(s !== 'unlinked'));
+    if (!appleMusicSupported) return;
+    void appleMusicState().then((s) => {
+      setState(s);
+      if (s === 'expired') void warmAppleMusic(api).catch(() => {}); // so the reconnect can authorize straight from the press
+    });
   }, []);
   useEffect(() => onShown?.(linked), [linked, onShown]);
   if (!linked) return null;
@@ -26,6 +31,15 @@ export function AddToAppleMusic({ roundId, onShown }: { roundId: string; onShown
     if (busy.current) return;
     busy.current = true;
     setError(null);
+    // Reconnect first, before any await: web's MusicKit popup needs this press's user gesture.
+    if (state === 'expired') {
+      const link = await linkAppleMusic(api);
+      if (!link.ok) {
+        busy.current = false;
+        return setError(link.error);
+      }
+      setState('linked');
+    }
     const res = await addToAppleMusic(api, roundId, again);
     busy.current = false;
     if (res.ok) setPlaylistId(res.libraryPlaylistId);

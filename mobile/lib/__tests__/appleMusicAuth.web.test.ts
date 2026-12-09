@@ -1,4 +1,4 @@
-import { appleMusicSubscribed, authorizeAppleMusic } from '../appleMusicAuth.web';
+import { appleMusicSubscribed, authorizeAppleMusic, resetAppleMusicAuth } from '../appleMusicAuth.web';
 
 const configure = jest.fn();
 beforeEach(() => {
@@ -16,6 +16,14 @@ describe('MusicKit JS auth (web)', () => {
   it('returns null when the player closes the popup without allowing', async () => {
     configure.mockResolvedValue({ authorize: async () => undefined });
     expect(await authorizeAppleMusic('dev-jwt-2')).toBeNull();
+  });
+
+  it('drops MusicKit\'s cached token on reset so a relink asks again', async () => {
+    const unauthorize = jest.fn().mockResolvedValue(undefined);
+    configure.mockResolvedValue({ authorize: async () => 'x', isAuthorized: true, unauthorize });
+    await authorizeAppleMusic('dev-jwt-3');
+    await resetAppleMusicAuth();
+    expect(unauthorize).toHaveBeenCalled();
   });
 
   it('reads the subscription from the account endpoint and throws on a dead token', async () => {

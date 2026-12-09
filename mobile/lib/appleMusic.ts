@@ -1,4 +1,4 @@
-import { appleMusicSubscribed, authorizeAppleMusic, prepareAppleMusic } from './appleMusicAuth';
+import { appleMusicSubscribed, authorizeAppleMusic, prepareAppleMusic, resetAppleMusicAuth } from './appleMusicAuth';
 import { deviceStorage } from './storage';
 import type { Api } from './client';
 
@@ -41,6 +41,7 @@ export async function unlinkAppleMusic() {
   cachedDeveloperToken = null;
   await deviceStorage.set(TOKEN_KEY, null);
   await deviceStorage.set(EXPIRED_KEY, null);
+  await resetAppleMusicAuth().catch(() => {});
 }
 
 export type LinkResult = { ok: true; subscribed: boolean } | { ok: false; error: string };
@@ -58,6 +59,8 @@ export async function warmAppleMusic(api: Api) {
   if (!developer.ok) return;
   cachedDeveloperToken = developer.data.token;
   await prepareAppleMusic(cachedDeveloperToken).catch(() => {});
+  // Not trusted as linked, so MusicKit's own cached token is stale: clear it now, while no click is waiting.
+  if ((await appleMusicState()) !== 'linked') await resetAppleMusicAuth().catch(() => {});
 }
 
 /** Asks the player's permission through MusicKit; the developer token it needs comes from our server. */
