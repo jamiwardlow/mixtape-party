@@ -52,6 +52,8 @@ export function createExportRouter(deps: ExportDeps): Router {
     ]);
     res.json({
       trackIds: ids.rows[0]?.playlist_external_id.split(',') ?? [],
+      // Same title the YouTube save uses.
+      name: `Mixtape Party: ${round.theme ?? `Round ${round.roundNumber}`}`.slice(0, 150),
       libraryPlaylistId: library.rows[0]?.library_playlist_id ?? null,
     });
   });

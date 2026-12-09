@@ -61,13 +61,13 @@ export async function writeApplePlaylist(api: Api, name: string, trackIds: strin
  * as-is (`existing`) unless `again`, so a second tap can't duplicate. A missing/expired link
  * reconnects inline; a 401 reconnects and retries once; a 403 is not retried.
  */
-export async function addToAppleMusic(api: Api, roundId: string, name: string, again = false): Promise<AddResult> {
-  const info = await api<{ trackIds: string[]; libraryPlaylistId: string | null }>(`/rounds/${roundId}/apple-playlist`, { fallback: GENERIC });
+export async function addToAppleMusic(api: Api, roundId: string, again = false): Promise<AddResult> {
+  const info = await api<{ trackIds: string[]; name: string; libraryPlaylistId: string | null }>(`/rounds/${roundId}/apple-playlist`, { fallback: GENERIC });
   if (!info.ok) return { ok: false, error: info.error };
   if (info.data.libraryPlaylistId && !again) return { ok: true, libraryPlaylistId: info.data.libraryPlaylistId, existing: true };
   if (info.data.trackIds.length === 0) return { ok: false, error: "None of this round's tracks were found on Apple Music." };
 
-  const made = await writeApplePlaylist(api, name, info.data.trackIds);
+  const made = await writeApplePlaylist(api, info.data.name, info.data.trackIds);
   if (!made.ok) return made;
   const created = made;
 

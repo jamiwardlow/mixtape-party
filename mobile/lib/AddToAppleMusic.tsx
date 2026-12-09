@@ -26,7 +26,7 @@ export function AddToAppleMusic({ roundId, onShown }: { roundId: string; onShown
     if (busy.current) return;
     busy.current = true;
     setError(null);
-    const res = await addToAppleMusic(api, roundId, 'Mixtape Party', again);
+    const res = await addToAppleMusic(api, roundId, again);
     busy.current = false;
     if (res.ok) setPlaylistId(res.libraryPlaylistId);
     else setError(res.error);
