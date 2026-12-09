@@ -121,11 +121,17 @@ export class AppleMusicAdapter implements MusicServiceAdapter {
     });
   }
 
-  /** The first search hit that is verifiably the same recording, else null. Text search: YTM and Bandcamp carry no ISRC. */
+  /**
+   * The first search hit that is verifiably the same recording, else null. Text search: YTM and Bandcamp carry no ISRC.
+   * Apple returns nothing for a long "title artist" query ("… Jan DeGaetani w/ The Contemporary Chamber Ensemble"), so retry on the title alone.
+   */
   async match(track: TrackRef | TrackResult): Promise<TrackResult | null> {
-    const results = await this.search(`${track.title} ${track.artist}`);
     const sameId = (hit: TrackResult) => 'externalId' in track && track.service === this.service && hit.externalId === track.externalId;
-    return results.find((hit) => sameId(hit) || isSameRecording(track, hit)) ?? null;
+    for (const query of [`${track.title} ${track.artist}`, track.title]) {
+      const found = (await this.search(query)).find((hit) => sameId(hit) || isSameRecording(track, hit));
+      if (found) return found;
+    }
+    return null;
   }
 
   /** Catalog song ids are numeric strings. */

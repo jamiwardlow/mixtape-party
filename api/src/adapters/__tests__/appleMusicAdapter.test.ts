@@ -39,6 +39,15 @@ describe('AppleMusicAdapter', () => {
     expect(await new AppleMusicAdapter(config, async () => ({ results: {} })).search('x')).toEqual([]);
   });
 
+  it('match retries on the title alone when the title+artist query finds nothing', async () => {
+    const hit = song('83161001', 'Pierrot lunaire, Op. 21: Part I, Der Dandy', 'Arthur Weisberg, Contemporary Chamber Ensemble & Jan De Gaetani', 83_600);
+    const transport: AppleTransport = async (path) => ({
+      results: path.includes('Jan%20DeGaetani') ? {} : { songs: { data: [song('1', 'Other', 'Someone'), hit] } },
+    });
+    const ref = { title: 'Pierrot lunaire, Op. 21: Part I, Der Dandy', artist: 'Jan DeGaetani w/ The Contemporary Chamber Ensemble', service: 'youtube_music' as const };
+    expect((await new AppleMusicAdapter(config, transport).match(ref))?.externalId).toBe('83161001');
+  });
+
   it('match accepts only the same recording', async () => {
     const adapter = new AppleMusicAdapter(config, respond(song('1', 'Dreams (Live)', 'Fleetwood Mac', 300_000), song('2', 'Dreams', 'Fleetwood Mac')));
     const ref = { title: 'Dreams', artist: 'Fleetwood Mac', durationMs: 200_500 };
