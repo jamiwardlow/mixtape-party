@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { appleMusicState, appleMusicUserToken, developerToken, linkAppleMusic, markAppleMusicExpired } from './appleMusic';
 import type { Api } from './client';
 
@@ -77,9 +78,11 @@ export async function addToAppleMusic(api: Api, roundId: string, again = false):
 }
 
 /**
- * Where "Open in Apple Music" goes. The Music app (Mac and iOS) can't resolve library ids created through the API
- * ("resource not found" / "Item Not Available"), and music.apple.com hands the link to it. Apple's beta host isn't
- * claimed by the app, so it opens the playlist in the browser.
+ * Where "Open in Apple Music" goes. Neither the Music app nor music.apple.com can resolve a library playlist id
+ * created through the API ("Item Not Available" on iOS, "resource not found" on Mac), and iOS has no per-playlist
+ * library deep link at all. So iOS opens the Music app on the library, where the new playlist is the newest entry;
+ * everywhere else Apple's beta host (not claimed by the app) opens the playlist itself in the browser.
  */
-// ponytail: drop the beta host if Apple starts claiming it or the Music app learns to resolve API-made ids.
-export const appleLibraryPlaylistUrl = (id: string) => `https://beta.music.apple.com/library/playlist/${id}`;
+// ponytail: iOS lands on the library, not the playlist. Upgrade to a catalog link (globalId) if Apple ever syncs that back at creation.
+export const appleLibraryPlaylistUrl = (id: string) =>
+  Platform.OS === 'ios' ? 'music://music.apple.com/library' : `https://beta.music.apple.com/library/playlist/${id}`;
