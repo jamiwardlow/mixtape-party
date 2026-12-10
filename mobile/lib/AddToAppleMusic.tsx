@@ -51,7 +51,7 @@ export function AddToAppleMusic({ roundId, onShown }: { roundId: string; onShown
         {added ? (
           <>
             <TapeButton title="Open Apple Music" onPress={() => Linking.openURL(appleLibraryPlaylistUrl(added.id))} variant={variant} />
-            {Platform.OS === 'ios' ? <Label>Find it in Library › Playlists: {added.name}</Label> : null}
+            {Platform.OS === 'ios' ? <Label>Find it in Library › Playlists › {added.name}</Label> : null}
             <TapeButton title="Not there? Add again" onPress={() => add(true)} variant={variant} />
           </>
         ) : (
