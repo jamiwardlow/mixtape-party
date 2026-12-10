@@ -26,9 +26,24 @@ async function createPlaylist(userToken: string, dev: string, name: string, trac
     });
     if (!res.ok) return { ok: false, status: res.status };
     const id = ((await res.json()) as { data?: { id: string }[] }).data?.[0]?.id;
+    if (id) void probeCatalogId(userToken, dev, id);
     return id ? { ok: true, id } : { ok: false, status: 0 };
   } catch {
     return { ok: false, status: 0 };
+  }
+}
+
+// Experiment: does a freshly API-made playlist get a public `pl.u-…` id we could share as a music.apple.com link?
+// Log-only and never throws. Remove once answered.
+async function probeCatalogId(userToken: string, dev: string, id: string) {
+  try {
+    const res = await fetch(`https://api.music.apple.com/v1/me/library/playlists/${id}?include=catalog`, {
+      headers: { Authorization: `Bearer ${dev}`, 'Music-User-Token': userToken },
+    });
+    const item = ((await res.json()) as { data?: { attributes?: unknown; relationships?: unknown }[] }).data?.[0];
+    console.log('[apple-probe]', res.status, JSON.stringify({ attributes: item?.attributes, relationships: item?.relationships }));
+  } catch (e) {
+    console.log('[apple-probe] failed', e);
   }
 }
 

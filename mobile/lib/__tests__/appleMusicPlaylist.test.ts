@@ -53,13 +53,13 @@ describe('addToAppleMusic', () => {
     expect(await addToAppleMusic(api, 'r1')).toEqual({ ok: true, libraryPlaylistId: 'p.mine', existing: true });
     expect(apple).not.toHaveBeenCalled();
     expect((await addToAppleMusic(api, 'r1', true)).ok).toBe(true);
-    expect(apple).toHaveBeenCalledTimes(1);
+    expect(apple).toHaveBeenCalledTimes(2);
   });
 
   it('reconnects inline on a 401 and retries once', async () => {
     apple.mockResolvedValueOnce(status(401));
     expect((await addToAppleMusic(api, 'r1')).ok).toBe(true);
-    expect(apple).toHaveBeenCalledTimes(2);
+    expect(apple).toHaveBeenCalledTimes(3);
     expect(apple.mock.calls[1][1].headers['Music-User-Token']).toBe('mut-new');
   });
 
