@@ -29,7 +29,7 @@ beforeEach(async () => {
   mockStore.clear();
   mockStore.set('apple_music_user_token', 'mut-old');
   jest.clearAllMocks();
-  info = { trackIds: ['1', '2'], name: 'Mixtape Party: Songs about rain', libraryPlaylistId: null };
+  info = { trackIds: ['1', '2'], name: 'Songs about rain', libraryPlaylistId: null };
   mockAuthorize.mockResolvedValue({ status: 'authorized', musicUserToken: 'mut-new' });
   globalThis.fetch = apple as unknown as typeof fetch;
   apple.mockResolvedValue({ ok: true, status: 201, json: async () => ({ data: [{ id: 'p.new' }] }) });
@@ -39,27 +39,27 @@ const status = (s: number) => ({ ok: false, status: s, json: async () => ({}) })
 
 describe('addToAppleMusic', () => {
   it('writes the playlist with the device token and records it', async () => {
-    expect(await addToAppleMusic(api, 'r1')).toEqual({ ok: true, libraryPlaylistId: 'p.new', existing: false });
+    expect(await addToAppleMusic(api, 'r1')).toEqual({ ok: true, libraryPlaylistId: 'p.new', existing: false, name: 'Songs about rain' });
     const [url, init] = apple.mock.calls[0];
     expect(url).toBe('https://api.music.apple.com/v1/me/library/playlists');
     expect(init.headers['Music-User-Token']).toBe('mut-old');
-    expect(JSON.parse(init.body).attributes.name).toBe('Mixtape Party: Songs about rain');
+    expect(JSON.parse(init.body).attributes.name).toBe('Songs about rain');
     expect(JSON.parse(init.body).relationships.tracks.data).toEqual([{ id: '1', type: 'songs' }, { id: '2', type: 'songs' }]);
     expect(puts()).toEqual([['/rounds/r1/apple-playlist', { method: 'PUT', body: { libraryPlaylistId: 'p.new' } }]]);
   });
 
   it('does not create a second playlist unless asked to add again', async () => {
     info.libraryPlaylistId = 'p.mine';
-    expect(await addToAppleMusic(api, 'r1')).toEqual({ ok: true, libraryPlaylistId: 'p.mine', existing: true });
+    expect(await addToAppleMusic(api, 'r1')).toEqual({ ok: true, libraryPlaylistId: 'p.mine', existing: true, name: 'Songs about rain' });
     expect(apple).not.toHaveBeenCalled();
     expect((await addToAppleMusic(api, 'r1', true)).ok).toBe(true);
-    expect(apple).toHaveBeenCalledTimes(2);
+    expect(apple).toHaveBeenCalledTimes(1);
   });
 
   it('reconnects inline on a 401 and retries once', async () => {
     apple.mockResolvedValueOnce(status(401));
     expect((await addToAppleMusic(api, 'r1')).ok).toBe(true);
-    expect(apple).toHaveBeenCalledTimes(3);
+    expect(apple).toHaveBeenCalledTimes(2);
     expect(apple.mock.calls[1][1].headers['Music-User-Token']).toBe('mut-new');
   });
 

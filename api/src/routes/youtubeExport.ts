@@ -84,7 +84,7 @@ async function savePlaylist(deps: YoutubeExportDeps, config: YoutubeExportConfig
   let playlistId: string;
   try {
     playlistId = await config.createPlaylist(grant, {
-      title: `Mixtape Party: ${round.theme ?? `Round ${round.roundNumber}`}`.slice(0, 150),
+      title: (round.theme ?? `Round ${round.roundNumber}`).slice(0, 150),
       videoIds,
     });
   } catch (err) {

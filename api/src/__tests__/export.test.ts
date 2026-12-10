@@ -222,7 +222,7 @@ describe('GET /rounds/:roundId/apple-playlist', () => {
     );
 
     const before = await get(app, roundId, members[0].token);
-    expect(before.body).toEqual({ trackIds: ['11', '22'], name: expect.stringMatching(/^Mixtape Party: .+/), libraryPlaylistId: null });
+    expect(before.body).toEqual({ trackIds: ['11', '22'], name: expect.stringMatching(/^(?!Mixtape Party).+/), libraryPlaylistId: null });
 
     await testDb.pool.query("INSERT INTO apple_library_playlists (round_id, account_id, library_playlist_id) VALUES ($1, $2, 'p.abc')", [roundId, rows[0].id]);
     const mine = await get(app, roundId, members[0].token);

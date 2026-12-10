@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { appleMusicState, linkAppleMusic, warmAppleMusic, type AppleMusicState } from './appleMusic';
 import { addToAppleMusic, appleLibraryPlaylistUrl } from './appleMusicPlaylist';
 import { appleMusicSupported } from './appleMusicAuth';
@@ -11,7 +11,7 @@ export function AddToAppleMusic({ roundId, onShown }: { roundId: string; onShown
   const api = useApi();
   const [state, setState] = useState<AppleMusicState>('unlinked');
   const linked = state !== 'unlinked';
-  const [playlistId, setPlaylistId] = useState<string | null>(null);
+  const [added, setAdded] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false); // a second tap mid-write must not start a second create
 
@@ -42,15 +42,16 @@ export function AddToAppleMusic({ roundId, onShown }: { roundId: string; onShown
     }
     const res = await addToAppleMusic(api, roundId, again);
     busy.current = false;
-    if (res.ok) setPlaylistId(res.libraryPlaylistId);
+    if (res.ok) setAdded({ id: res.libraryPlaylistId, name: res.name });
     else setError(res.error);
   }
 
   const body = (
       <View style={{ gap: 8 }}>
-        {playlistId ? (
+        {added ? (
           <>
-            <TapeButton title="Open in Apple Music" onPress={() => Linking.openURL(appleLibraryPlaylistUrl(playlistId))} variant={variant} />
+            <TapeButton title="Open in Apple Music" onPress={() => Linking.openURL(appleLibraryPlaylistUrl(added.id))} variant={variant} />
+            {Platform.OS === 'ios' ? <Label>Find it in Library › Playlists: {added.name}</Label> : null}
             <TapeButton title="Not there? Add again" onPress={() => add(true)} variant={variant} />
           </>
         ) : (
