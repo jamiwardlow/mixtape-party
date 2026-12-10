@@ -1,5 +1,4 @@
 import { appleMusicState, appleMusicUserToken, developerToken, linkAppleMusic, markAppleMusicExpired } from './appleMusic';
-import { Platform } from 'react-native';
 import type { Api } from './client';
 
 // The client writes the playlist into the player's own library with their Music User Token; the
@@ -77,7 +76,10 @@ export async function addToAppleMusic(api: Api, roundId: string, again = false):
   return { ok: true, libraryPlaylistId: created.id, existing: false };
 }
 
-/** Where "Open in Apple Music" goes. Without the storefront segment Apple answers "Item Not Available". Library ids are per-account, so "us" works for any storefront. */
-// ponytail: on web, a click on music.apple.com hands off to the Mac Music app, which can't resolve API-made library ids ("resource not found"). Apple's beta host isn't claimed by the app, so it opens the playlist in the browser. Drop if Apple starts claiming it.
-export const appleLibraryPlaylistUrl = (id: string) =>
-  Platform.OS === 'web' ? `https://beta.music.apple.com/library/playlist/${id}` : `https://music.apple.com/us/library/playlist/${id}`;
+/**
+ * Where "Open in Apple Music" goes. The Music app (Mac and iOS) can't resolve library ids created through the API
+ * ("resource not found" / "Item Not Available"), and music.apple.com hands the link to it. Apple's beta host isn't
+ * claimed by the app, so it opens the playlist in the browser.
+ */
+// ponytail: drop the beta host if Apple starts claiming it or the Music app learns to resolve API-made ids.
+export const appleLibraryPlaylistUrl = (id: string) => `https://beta.music.apple.com/library/playlist/${id}`;
