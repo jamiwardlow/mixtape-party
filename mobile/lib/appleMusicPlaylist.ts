@@ -36,12 +36,21 @@ async function createPlaylist(userToken: string, dev: string, name: string, trac
 // Experiment: does a freshly API-made playlist get a public `pl.u-…` id we could share as a music.apple.com link?
 // Log-only and never throws. Remove once answered.
 async function probeCatalogId(userToken: string, dev: string, id: string) {
-  try {
-    const res = await fetch(`https://api.music.apple.com/v1/me/library/playlists/${id}?include=catalog`, {
-      headers: { Authorization: `Bearer ${dev}`, 'Music-User-Token': userToken },
-    });
+  const headers = { Authorization: `Bearer ${dev}`, 'Music-User-Token': userToken };
+  const url = `https://api.music.apple.com/v1/me/library/playlists/${id}`;
+  const get = async () => {
+    const res = await fetch(`${url}?include=catalog`, { headers });
     const item = ((await res.json()) as { data?: { attributes?: unknown; relationships?: unknown }[] }).data?.[0];
-    console.log('[apple-probe]', res.status, JSON.stringify({ attributes: item?.attributes, relationships: item?.relationships }));
+    return `${res.status} ${JSON.stringify({ attributes: item?.attributes, relationships: item?.relationships })}`;
+  };
+  try {
+    console.log('[apple-probe]', await get());
+    // Making a playlist public is a real side effect, so only on a browser where localStorage.apple_probe_patch is set.
+    if (globalThis.localStorage?.getItem('apple_probe_patch')) {
+      const res = await fetch(url, { method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ attributes: { isPublic: true } }) });
+      console.log('[apple-probe] PATCH isPublic', res.status, await res.text());
+      console.log('[apple-probe] after PATCH', await get());
+    }
   } catch (e) {
     console.log('[apple-probe] failed', e);
   }
