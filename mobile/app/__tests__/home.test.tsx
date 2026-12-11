@@ -184,3 +184,15 @@ describe('listen-on prompt', () => {
     expect(screen.queryByText('Not now')).toBeNull();
   });
 });
+
+// My Account and Sign out moved: the header avatar reaches the first, the account page owns the second.
+it('offers Create and Join, but no My Account button or Sign out', async () => {
+  await render(<Home />);
+
+  await fireEvent.press(await screen.findByText('Create a season'));
+  expect(router.push).toHaveBeenCalledWith('/create-league');
+  await fireEvent.press(screen.getByText('Join with a code'));
+  expect(router.push).toHaveBeenCalledWith('/join');
+  expect(screen.queryByText('My Account')).toBeNull();
+  expect(screen.queryByText('Sign out')).toBeNull();
+});

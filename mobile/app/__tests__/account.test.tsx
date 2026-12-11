@@ -406,3 +406,12 @@ describe('delete account', () => {
     expect(JSON.parse(call[1].body)).toMatchObject({ password: 'password123' });
   });
 });
+
+describe('sign out', () => {
+  test('signs out', async () => {
+    mockSignOut.mockClear();
+    await render(<Account />);
+    await fireEvent.press(screen.getByText('Sign out'));
+    expect(mockSignOut).toHaveBeenCalled();
+  });
+});

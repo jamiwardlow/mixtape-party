@@ -281,15 +281,18 @@ export function TapeButton({
   onPress,
   disabled,
   variant = 'primary',
+  fill,
 }: {
   title: string;
   onPress: () => void;
   disabled?: boolean;
   variant?: 'primary' | 'secondary' | 'danger';
+  /** Share a row equally with sibling buttons instead of hugging the label. */
+  fill?: boolean;
 }) {
   const t = useTheme();
   return (
-    <Sticker radius={999} style={{ alignSelf: 'flex-start', opacity: disabled ? 0.5 : 1 }}>
+    <Sticker radius={999} style={[fill ? { flex: 1 } : { alignSelf: 'flex-start' }, { opacity: disabled ? 0.5 : 1 }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}

@@ -430,6 +430,7 @@ export default function Account() {
         {deleteError && <ErrorNote>{deleteError}</ErrorNote>}
       </JCard>
       <LegalLinks />
+      <Label accessibilityRole="button" style={{ minHeight: 44, textAlign: 'center', textDecorationLine: 'underline' }} onPress={signOut}>Sign out</Label>
       </ScrollView>
     </Screen>
   );

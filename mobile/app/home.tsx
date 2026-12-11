@@ -47,7 +47,7 @@ const LISTEN_ON_DISMISSED_KEY = "listen_on_prompt_dismissed";
 
 export default function Home() {
   const t = useTheme();
-  const { token, signOut, pendingInviteCode } = useSession();
+  const { token, pendingInviteCode } = useSession();
   const { profile, update, joinInvite } = useProfile();
   const [joinMessage, setJoinMessage] = useState<string | null>(null);
   // Refetches on every focus and on reconnect; a failed load leaves the list empty and the
@@ -206,29 +206,10 @@ export default function Home() {
           ),
         )}
       </ScrollView>
-      <TapeButton
-        title="Create a season"
-        onPress={() => router.push("/create-league")}
-        variant="secondary"
-      />
-      <TapeButton
-        title="Join with a code"
-        onPress={() => router.push("/join")}
-        variant="secondary"
-      />
-      <TapeButton
-        title="My Account"
-        onPress={() => router.push("/account")}
-        variant="secondary"
-      />
-      <Pressable
-        onPress={signOut}
-        hitSlop={8}
-        accessibilityRole="button"
-        style={({ focused }: WebState) => [{ alignSelf: "center", minHeight: 44, justifyContent: "center" }, focusRing(t, focused)]}
-      >
-        <Label style={{ textDecorationLine: "underline" }}>Sign out</Label>
-      </Pressable>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <TapeButton fill title="Create a season" onPress={() => router.push("/create-league")} variant="secondary" />
+        <TapeButton fill title="Join with a code" onPress={() => router.push("/join")} variant="secondary" />
+      </View>
     </Screen>
   );
 }
