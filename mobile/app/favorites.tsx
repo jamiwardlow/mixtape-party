@@ -83,7 +83,7 @@ export default function Favorites() {
         : null;
 
   return (
-    <Screen label="Favorites">
+    <Screen label="Favorites" back={{ label: 'Back', onPress: () => router.back() }}>
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {favorites && favorites.length > 0 ? (
         <JCard>
@@ -124,7 +124,6 @@ export default function Favorites() {
           onUnfavorite={unfavorite}
         />
       )}
-      <TapeButton title="Back" onPress={() => router.back()} variant="secondary" />
     </Screen>
   );
 }

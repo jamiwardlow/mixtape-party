@@ -57,7 +57,7 @@ export default function Player() {
   }
 
   return (
-    <Screen label="Player">
+    <Screen label="Player" back={{ label: 'Back', onPress: () => router.back() }}>
       <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 6 }} showsVerticalScrollIndicator={false}>
         {error ? <ErrorNote>{error}</ErrorNote> : !player ? <ReelSpinner /> : (
           <>
@@ -91,7 +91,6 @@ export default function Player() {
             </JCard>
           </>
         )}
-        <TapeButton title="Back" onPress={() => router.back()} variant="secondary" />
       </ScrollView>
     </Screen>
   );

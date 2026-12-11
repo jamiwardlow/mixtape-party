@@ -1,4 +1,4 @@
-import { Fragment, type Ref, useEffect, useState } from 'react';
+import { Fragment, type Ref, useState } from 'react';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
@@ -24,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ServiceName } from './rounds';
 import { SERVICE_META, useServiceColor, useTheme, type Theme } from './theme';
 import { openPlaybackLink } from './bandcamp';
+import { useSession } from './session';
 
 // Sticker Pop primitives. Component names predate the design; screens import them as-is.
 
@@ -64,8 +65,26 @@ export function Page({ children }: { children: React.ReactNode }) {
 }
 
 /** `wide` screens (lists, standings) get the design's 1120px wrap; forms stay a readable column. */
-export function Screen({ label, wide, tapAway, children }: { label: string; wide?: boolean; tapAway?: boolean; children: React.ReactNode }) {
+export function Screen({
+  label,
+  wide,
+  tapAway,
+  back,
+  noAccount,
+  children,
+}: {
+  label: string;
+  wide?: boolean;
+  tapAway?: boolean;
+  /** Round "<" at the header's left; `label` is its accessibility name, e.g. "Back to home". */
+  back?: { label: string; onPress: () => void };
+  /** The My Account screen itself: no avatar linking to where you already are. */
+  noAccount?: boolean;
+  children: React.ReactNode;
+}) {
   const t = useTheme();
+  const { token, profile } = useSession();
+  const who = profile?.displayName || profile?.email || '';
   // TapAwayDismiss claims the touch responder and kills ScrollView scrolling on iOS, so only non-scrolling form screens opt in.
   const Wrap = tapAway ? TapAwayDismiss : Fragment;
   return (
@@ -73,7 +92,29 @@ export function Screen({ label, wide, tapAway, children }: { label: string; wide
       <Wrap>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.wrap, { maxWidth: wide ? 1120 : 640 }]}>
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={[styles.headerText, { color: t.ink, fontFamily: t.font.display }]}>{label}</Text>
+            {back && (
+              <Sticker radius={22}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={back.label}
+                  onPress={back.onPress}
+                  style={({ focused }: WebState) => [styles.headerBtn, { borderColor: t.ink, borderWidth: t.border, backgroundColor: t.shell }, focusRing(t, focused)]}
+                >
+                  <Text style={{ color: t.ink, fontFamily: t.font.display, fontSize: 22 }}>‹</Text>
+                </Pressable>
+              </Sticker>
+            )}
+            <Text numberOfLines={1} accessibilityRole="header" style={[styles.headerText, { color: t.ink, fontFamily: t.font.display }]}>{label}</Text>
+            {token && !noAccount && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="My Account"
+                onPress={() => router.push('/account')}
+                style={({ focused }: WebState) => [styles.headerBtn, focusRing(t, focused)]}
+              >
+                <InitialDisc name={who} size={40} />
+              </Pressable>
+            )}
           </View>
           <View style={styles.body}>{children}</View>
         </KeyboardAvoidingView>
@@ -450,8 +491,9 @@ const styles = StyleSheet.create({
   page: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   pageInner: { width: '100%', maxWidth: 440, gap: 12 },
   wrap: { flex: 1, width: '100%', alignSelf: 'center' },
-  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
-  headerText: { fontSize: 28, transform: [{ rotate: '-2deg' }] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  headerBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  headerText: { flex: 1, fontSize: 28, transform: [{ rotate: '-2deg' }] },
   body: { flex: 1, padding: 16, gap: 12 },
   body_: { fontSize: 15 },
   heading: { fontSize: 18 },
@@ -467,17 +509,3 @@ const styles = StyleSheet.create({
   lbRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12 },
   points: { borderWidth: 2, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 10 },
 });
-
-/** "Back to home", hidden while the iOS keyboard is up so it doesn't ride above the keys. */
-export function HomeButton() {
-  const [typing, setTyping] = useState(false);
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const subs = [
-      Keyboard.addListener('keyboardWillShow', () => setTyping(true)),
-      Keyboard.addListener('keyboardWillHide', () => setTyping(false)),
-    ];
-    return () => subs.forEach((s) => s.remove());
-  }, []);
-  return typing ? null : <TapeButton title="Back to home" onPress={() => router.replace('/home')} />;
-}

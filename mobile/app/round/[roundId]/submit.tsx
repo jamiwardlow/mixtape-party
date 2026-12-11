@@ -189,7 +189,7 @@ export default function SubmitTrack() {
   );
 
   return (
-    <Screen label={title}>
+    <Screen label={title} back={{ label: 'Back', onPress: () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/round/[roundId]', params: { roundId } })) }}>
       <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 6 }} showsVerticalScrollIndicator={false}>
       {theme && (
         <JCard>
@@ -264,7 +264,6 @@ export default function SubmitTrack() {
         </>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}
-      <TapeButton title="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/round/[roundId]', params: { roundId } }))} variant="secondary" />
       </ScrollView>
     </Screen>
   );

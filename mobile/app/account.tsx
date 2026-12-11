@@ -281,7 +281,7 @@ export default function Account() {
   }
 
   return (
-    <Screen label="My Account">
+    <Screen label="My Account" noAccount back={{ label: 'Back', onPress: () => (router.canGoBack() ? router.back() : router.replace('/home')) }}>
       <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 6 }} showsVerticalScrollIndicator={false}>
       <Label>Signed in as {profile?.email}</Label>
       <JCard>
@@ -429,7 +429,6 @@ export default function Account() {
         )}
         {deleteError && <ErrorNote>{deleteError}</ErrorNote>}
       </JCard>
-      <TapeButton title="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} variant="secondary" />
       <LegalLinks />
       </ScrollView>
     </Screen>

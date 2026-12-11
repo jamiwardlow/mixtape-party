@@ -6,6 +6,7 @@ import Privacy from '../privacy';
 import Support from '../support';
 import Terms from '../terms';
 
+jest.mock('../../lib/session', () => ({ useSession: () => ({ token: null, profile: null }) }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
 
 test('links route to /privacy and /terms', async () => {

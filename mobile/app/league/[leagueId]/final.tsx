@@ -28,7 +28,7 @@ export default function SeasonWrapUp() {
 
   const { league, standings, winners } = overview;
   return (
-    <Screen label={league.name}>
+    <Screen label={league.name} back={{ label: 'Back to home', onPress: () => router.replace('/home') }}>
       <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 6 }} showsVerticalScrollIndicator={false}>
         <JCard>
           <Label>Season complete</Label>
@@ -57,7 +57,6 @@ export default function SeasonWrapUp() {
         variant="secondary"
         onPress={() => router.push({ pathname: '/league/[leagueId]', params: { leagueId } })}
       />
-      <TapeButton title="Back to home" onPress={() => router.replace('/home')} />
     </Screen>
   );
 }

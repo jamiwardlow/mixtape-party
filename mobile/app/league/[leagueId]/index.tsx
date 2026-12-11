@@ -97,7 +97,7 @@ export default function LeagueOverview() {
   const step = current && nextStep(current, hasSubmitted(current, profile?.id));
 
   return (
-    <Screen label={league.name} wide>
+    <Screen label={league.name} wide back={{ label: 'Back to home', onPress: () => router.replace('/home') }}>
       <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 6 }} showsVerticalScrollIndicator={false}>
         <View style={styles.cols}>
         <View style={styles.col}>
@@ -248,7 +248,6 @@ export default function LeagueOverview() {
           />
         )}
       </ScrollView>
-      <TapeButton title="Back to home" onPress={() => router.replace('/home')} />
     </Screen>
   );
 }

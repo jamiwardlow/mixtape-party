@@ -26,7 +26,6 @@ import {
   TrackRow,
   Sprocket,
   TapeButton,
-  HomeButton,
   TapeInput,
 } from '../../../lib/ui';
 
@@ -279,7 +278,7 @@ export default function RoundResults() {
 
   return (
     <ResourceGate label="Results" error={error} ready={results !== null}>
-      <Screen label="Results">
+      <Screen label="Results" back={{ label: 'Back to home', onPress: () => router.replace('/home') }}>
         <ScrollView
           ref={scroller}
           style={{ margin: -6 }}
@@ -331,7 +330,6 @@ export default function RoundResults() {
           </View>
         ))}
         </ScrollView>
-        <HomeButton />
       </Screen>
     </ResourceGate>
   );

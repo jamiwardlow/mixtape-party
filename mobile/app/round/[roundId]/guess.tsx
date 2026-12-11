@@ -10,7 +10,7 @@ import { FavoriteHeart, Reactions, type Reaction } from '../../../lib/Reactions'
 import { usePreview } from '../../../lib/preview';
 import { commentSaved, guessed, unguessed, useRoundExport, useTrackReactions } from '../../../lib/roundTracks';
 import { nameOf, playbackHref, type Playback, type Player, type ServiceName } from '../../../lib/rounds';
-import { BodyText, Chip, ErrorNote, JCard, Screen, ServiceBadge, Sprocket, HomeButton, TapeButton, TapeInput, TrackRow } from '../../../lib/ui';
+import { BodyText, Chip, ErrorNote, JCard, Screen, ServiceBadge, Sprocket, TapeButton, TapeInput, TrackRow } from '../../../lib/ui';
 
 interface Track {
   submissionId: string;
@@ -90,7 +90,7 @@ export default function GuessRound() {
 
   return (
     <ResourceGate label="Guess the submitters" error={error} ready={tracks !== null}>
-      <Screen label="Guess the submitters">
+      <Screen label="Guess the submitters" back={{ label: 'Back to home', onPress: () => router.replace('/home') }}>
         {favorite.error ? <ErrorNote>Couldn’t update your favorite. Try again.</ErrorNote> : null}
         {playlistUrl && !apple && !youtube ? <TapeButton title="Open playlist" onPress={() => Linking.openURL(playlistUrl)} /> : null}
         <FlatList keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled"
@@ -158,7 +158,6 @@ export default function GuessRound() {
             </JCard>
           )}
         />
-        <HomeButton />
       </Screen>
     </ResourceGate>
   );

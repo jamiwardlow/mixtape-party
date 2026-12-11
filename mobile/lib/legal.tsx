@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { BodyText, HandText, Label, Screen, TapeButton } from './ui';
+import { BodyText, HandText, Label, Screen } from './ui';
 
 export const CONTACT_EMAIL = 'hello@mixtape-party.com';
 
@@ -34,7 +34,7 @@ export function LegalLinks({ policies = true }: { policies?: boolean }) {
 
 export function LegalPage({ label, sections }: { label: string; sections: LegalSection[] }) {
   return (
-    <Screen label={label}>
+    <Screen label={label} back={{ label: 'Back', onPress: () => (router.canGoBack() ? router.back() : router.replace('/')) }}>
       <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
         <Label>Last updated December 2026.</Label>
         {sections.map((s) => (
@@ -45,7 +45,6 @@ export function LegalPage({ label, sections }: { label: string; sections: LegalS
             ))}
           </View>
         ))}
-        <TapeButton title="Back" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </ScrollView>
     </Screen>
   );

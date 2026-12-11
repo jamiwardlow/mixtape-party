@@ -10,7 +10,7 @@ export default function JoinWithCode() {
   const submit = () => trimmed && router.push(`/join/${encodeURIComponent(trimmed)}`);
 
   return (
-    <Screen label="Got a code?" tapAway>
+    <Screen label="Got a code?" tapAway back={{ label: 'Back', onPress: () => (router.canGoBack() ? router.back() : router.replace('/')) }}>
       <BodyText>Type the invite code a friend sent you.</BodyText>
       <TapeInput
         placeholder="Invite code"
@@ -21,7 +21,6 @@ export default function JoinWithCode() {
         onSubmitEditing={submit}
       />
       <TapeButton title="Join" onPress={submit} disabled={!trimmed} />
-      <TapeButton title="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} variant="secondary" />
     </Screen>
   );
 }

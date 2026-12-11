@@ -34,7 +34,7 @@ export default function RoundOverview() {
   const submitted = submitterNames(round);
 
   return (
-    <Screen label={leagueName}>
+    <Screen label={leagueName} back={{ label: `Back to ${leagueName}`, onPress: () => router.push({ pathname: '/league/[leagueId]', params: { leagueId } }) }}>
       <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 6 }} showsVerticalScrollIndicator={false}>
         <JCard>
           <HandText>You</HandText>
@@ -89,11 +89,6 @@ export default function RoundOverview() {
 
         {step && <TapeButton title={step.label} onPress={() => router.push(step.href)} />}
       </ScrollView>
-      <TapeButton
-        title={`Back to ${leagueName}`}
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/league/[leagueId]', params: { leagueId } })}
-      />
     </Screen>
   );
 }

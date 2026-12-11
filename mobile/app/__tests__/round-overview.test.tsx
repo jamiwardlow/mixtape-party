@@ -187,7 +187,7 @@ it('prompts for an unset theme rather than heading a round with nothing', async 
 it('offers the way back up to the season hub', async () => {
   await show(submissionRound);
 
-  fireEvent.press(screen.getByText('Back to Office League'));
+  fireEvent.press(screen.getByLabelText('Back to Office League'));
 
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/league/[leagueId]',

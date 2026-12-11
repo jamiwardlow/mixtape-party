@@ -121,7 +121,7 @@ export default function LeagueSchedule() {
 
   return (
     <ResourceGate label="Season schedule" error={rounds === null ? error : null} ready={rounds !== null}>
-      <Screen label="Season schedule">
+      <Screen label="Season schedule" back={{ label: 'Back to season', onPress: () => router.replace({ pathname: '/league/[leagueId]', params: { leagueId } }) }}>
         {error && <ErrorNote>{error}</ErrorNote>}
         <ScrollView style={{ margin: -6 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 6 }} showsVerticalScrollIndicator={false}>
           {season.map((round, index) => {
@@ -210,10 +210,6 @@ export default function LeagueSchedule() {
             );
           })}
         </ScrollView>
-        <TapeButton
-          title="Back to season"
-          onPress={() => router.replace({ pathname: '/league/[leagueId]', params: { leagueId } })}
-        />
       </Screen>
     </ResourceGate>
   );

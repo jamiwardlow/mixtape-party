@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { fetchApi, useReconnectEpoch, type Upload } from './api';
 import { useSession } from './session';
-import { ErrorNote, ReelSpinner, Screen, TapeButton } from './ui';
+import { ErrorNote, ReelSpinner, Screen } from './ui';
 
 /** `status` 0 means the request never reached the API (offline, timeout). */
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
@@ -122,9 +122,8 @@ export function ResourceGate({
 }) {
   if (error) {
     return (
-      <Screen label={label}>
+      <Screen label={label} back={{ label: 'Back to home', onPress: () => router.replace('/home') }}>
         <ErrorNote>{error}</ErrorNote>
-        <TapeButton title="Back to home" onPress={() => router.replace('/home')} />
       </Screen>
     );
   }
