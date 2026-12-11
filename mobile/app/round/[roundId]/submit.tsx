@@ -199,7 +199,7 @@ export default function SubmitTrack() {
       )}
       {current && !changing && (
         <>
-          <Text accessibilityRole="header" style={{ color: t.ink, fontFamily: t.font.display, fontSize: 24, transform: [{ rotate: '-2deg' }] }}>Your pick</Text>
+          <Text accessibilityRole="header" style={{ color: t.ink, fontFamily: t.font.display, fontSize: 24 }}>Your pick</Text>
           <JCard>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <ServiceBadge service={current.service} />

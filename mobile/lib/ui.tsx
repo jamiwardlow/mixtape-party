@@ -25,6 +25,7 @@ import type { ServiceName } from './rounds';
 import { SERVICE_META, useServiceColor, useTheme, type Theme } from './theme';
 import { openPlaybackLink } from './bandcamp';
 import { useSession } from './session';
+import { Avatar } from './Avatar';
 
 // Sticker Pop primitives. Component names predate the design; screens import them as-is.
 
@@ -100,20 +101,23 @@ export function Screen({
                   onPress={back.onPress}
                   style={({ focused }: WebState) => [styles.headerBtn, { borderColor: t.ink, borderWidth: t.border, backgroundColor: t.shell }, focusRing(t, focused)]}
                 >
-                  <Text style={{ color: t.ink, fontFamily: t.font.display, fontSize: 22 }}>‹</Text>
+                  {/* Drawn, not a glyph: font bearings put "‹" off-centre. Rotated square's left+bottom edges = chevron; marginLeft re-centres its visual mass. */}
+                  <View style={{ width: 11, height: 11, marginLeft: 4, borderLeftWidth: 3, borderBottomWidth: 3, borderColor: t.ink, transform: [{ rotate: '45deg' }] }} />
                 </Pressable>
               </Sticker>
             )}
             <Text numberOfLines={1} accessibilityRole="header" style={[styles.headerText, { color: t.ink, fontFamily: t.font.display }]}>{label}</Text>
             {token && !noAccount && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="My Account"
-                onPress={() => router.push('/account')}
-                style={({ focused }: WebState) => [styles.headerBtn, focusRing(t, focused)]}
-              >
-                <InitialDisc name={who} size={40} />
-              </Pressable>
+              <Sticker radius={22}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="My Account"
+                  onPress={() => router.push('/account')}
+                  style={({ focused }: WebState) => [styles.headerBtn, { borderColor: t.ink, borderWidth: t.border, backgroundColor: t.shell, overflow: 'hidden' }, focusRing(t, focused)]}
+                >
+                  <Avatar url={profile?.avatarUrl} initial={who[0]?.toUpperCase() ?? '?'} size={44} label="" />
+                </Pressable>
+              </Sticker>
             )}
           </View>
           <View style={styles.body}>{children}</View>
@@ -496,7 +500,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, width: '100%', alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
   headerBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  headerText: { flex: 1, fontSize: 28, transform: [{ rotate: '-2deg' }] },
+  headerText: { flex: 1, fontSize: 28 },
   body: { flex: 1, padding: 16, gap: 12 },
   body_: { fontSize: 15 },
   heading: { fontSize: 18 },

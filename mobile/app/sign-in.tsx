@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
   // other control in this app to a 44pt minimum.
   link: { paddingVertical: 11, textAlign: 'center', textDecorationLine: 'underline' },
   showLink: { minHeight: 44, textAlign: 'right', textDecorationLine: 'underline', textAlignVertical: 'center' },
-  title: { fontSize: 30, transform: [{ rotate: '-2deg' }] },
+  title: { fontSize: 30 },
   bold: { fontWeight: '700' },
   pair: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
   divider: { flexDirection: 'row', alignItems: 'center', gap: 8 },
