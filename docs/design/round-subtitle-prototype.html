@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Round subtitle / note</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#FFD93D; --ink:#1A1033; --muted:#4A3F6B; --pink:#FF4F9A; --mint:#5EEAD4; --card:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f3efe2; font:14px/1.4 'Courier Prime',monospace; color:var(--ink); padding:24px; }
+  h1 { font:28px 'Bagel Fat One'; margin:0 0 4px; }
+  h2 { font:700 15px 'Courier Prime'; margin:0 0 2px; }
+  .sub { color:var(--muted); margin:0 0 20px; max-width:760px; }
+  .why { margin:0 0 10px; color:var(--muted); font-size:13px; max-width:340px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:28px; align-items:start; max-width:1200px; }
+  .phone { background:var(--bg); border:3px solid var(--ink); border-radius:28px; padding:14px 16px 20px; display:flex; flex-direction:column; gap:10px; max-width:380px; }
+  .card { background:var(--card); border:3px solid var(--ink); border-radius:20px; box-shadow:4px 4px 0 var(--ink); padding:14px; display:flex; flex-direction:column; gap:8px; }
+  .hand { font:20px 'Bagel Fat One'; }
+  .input { border:3px solid var(--ink); border-radius:12px; background:#fff; padding:10px 12px; min-height:44px; }
+  .input .ph { color:#8a82a3; }
+  .input.note { font-size:13px; min-height:44px; border-style:dashed; background:#FFFBE0; }
+  .input.hl { box-shadow:0 0 0 3px var(--pink); }
+  .opt { font-size:12px; color:var(--muted); margin-top:-4px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { border:2px solid var(--ink); border-radius:99px; padding:2px 10px; font-size:12px; background:#fff; }
+  .btn { font:700 14px 'Courier Prime'; border:3px solid var(--ink); border-radius:99px; padding:10px 16px; background:var(--pink); box-shadow:3px 3px 0 var(--ink); text-align:center; min-height:44px; display:flex; align-items:center; justify-content:center; }
+  .btn.sec { background:#fff; }
+  .label { color:var(--muted); font-size:13px; }
+  .theme { font-size:16px; font-weight:700; }
+  .subtitle { font-size:13px; color:var(--muted); font-style:italic; margin-top:-6px; }
+  .tag { font:700 11px 'Courier Prime'; background:var(--pink); color:var(--ink); border-radius:99px; padding:1px 8px; margin-right:6px; }
+  .row { display:flex; justify-content:space-between; gap:8px; }
+</style>
+</head>
+<body>
+<h1>Round subtitle</h1>
+<p class="sub">An optional one-line note under each round's theme: a hint, a rule, or a vibe ("no repeat artists", "something you'd play at 2am"). Skippable, never required. Highlighted fields are new. Cap ~100 chars, single line input, wraps when shown.</p>
+
+<div class="grid">
+
+  <div>
+    <h2><span class="tag">NEW</span> Create season</h2>
+    <p class="why">Under every round's theme, in round 1 and the preview cards for 2..N. Theme ideas chips stay attached to the theme.</p>
+    <div class="phone">
+      <div class="hand">Round 1</div>
+      <div class="input"><span>Songs about the ocean</span></div>
+      <div class="chips"><span class="chip">Guilty pleasures</span><span class="chip">Road trip</span></div>
+      <div class="input note hl"><span class="ph">Subtitle or note (optional)</span></div>
+      <div class="label">Submission deadline</div>
+      <div class="input">Dec 20, 6:00 PM</div>
+      <div class="card">
+        <div class="hand">Round 2</div>
+        <div class="input"><span class="ph">Theme</span></div>
+        <div class="input note hl"><span class="ph">Subtitle or note (optional)</span></div>
+        <div class="label">Submissions due Dec 27 · Guesses due Jan 3</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <h2><span class="tag">NEW</span> Season schedule, editing a round</h2>
+    <p class="why">Same field in the edit card, saved with the theme. Clearing it removes the note (unlike theme, blank is allowed).</p>
+    <div class="phone">
+      <div class="card">
+        <div class="hand">Round 2</div>
+        <div class="input"><span>Guilty pleasures</span></div>
+        <div class="input note hl"><span>Nothing you'd admit to on a first date</span></div>
+        <div class="label">Submissions due</div>
+        <div class="input">Dec 27, 6:00 PM</div>
+        <div class="label">Guesses due</div>
+        <div class="input">Jan 3, 6:00 PM</div>
+        <div class="btn">Save</div>
+        <div class="btn sec">Cancel</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <h2><span class="tag">NEW</span> Where it shows</h2>
+    <p class="why">Beneath the theme on the round screen and in the season list. No note, no extra line: nothing changes for existing rounds.</p>
+    <div class="phone">
+      <div class="label">Round screen</div>
+      <div class="card">
+        <div class="hand">Round 2</div>
+        <div class="theme">Guilty pleasures</div>
+        <div class="subtitle">Nothing you'd admit to on a first date</div>
+        <div class="btn">Submit a track</div>
+      </div>
+      <div class="label">Season page list</div>
+      <div class="card">
+        <div class="row"><div class="hand">Round 3</div><span class="label">Opens Jan 3</span></div>
+        <div class="theme">Songs about the ocean</div>
+        <div class="subtitle">No repeat artists</div>
+      </div>
+      <div class="card">
+        <div class="hand">Round 4</div>
+        <div class="label">Theme not set yet</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
