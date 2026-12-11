@@ -61,6 +61,14 @@ export default function Home() {
   const [nameError, setNameError] = useState<string | null>(null);
   // One-time "open my playlist in" prompt (#240): shown until a service is chosen or it's dismissed.
   const [listenOnDismissed, setListenOnDismissed] = useState(true);
+  // Latched: choosing saves `listenOn` before the link attempt finishes, and the prompt must stay up
+  // to show a failed link's message. It closes on success (onChosen) or "Not now".
+  const [listenOnOpen, setListenOnOpen] = useState(false);
+  const [listenOnDone, setListenOnDone] = useState(false);
+  const listenOnEligible = !!profile && profile.listenOn === null && profile.displayName !== null && !listenOnDismissed;
+  useEffect(() => {
+    if (listenOnEligible) setListenOnOpen(true);
+  }, [listenOnEligible]);
 
   // Session-only collapse state; undefined means "use the default".
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -121,10 +129,10 @@ export default function Home() {
           <Label accessibilityRole="button" style={{ minHeight: 44, textAlign: "center", textDecorationLine: "underline" }} onPress={skipName}>Skip</Label>
         </JCard>
       )}
-      {profile && profile.listenOn === null && profile.displayName !== null && !listenOnDismissed && (
+      {listenOnOpen && !listenOnDone && !listenOnDismissed && (
         <JCard>
           <Label>Where do you listen? We'll open your playlists there. Change it any time in My Account.</Label>
-          <ListenOnChoice />
+          <ListenOnChoice onChosen={() => setListenOnDone(true)} />
           <Label accessibilityRole="button" style={{ minHeight: 44, textAlign: "center", textDecorationLine: "underline" }} onPress={dismissListenOn}>Not now</Label>
         </JCard>
       )}

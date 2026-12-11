@@ -38,7 +38,7 @@ function useListenOn({ onChosen, refreshKey, initialError }: { onChosen?: () => 
   const [youtube, setYoutube] = useState<YoutubeLinkStatus | null>(null);
 
   useEffect(() => {
-    void youtubeLinkStatus(api).then(setYoutube, () => {});
+    void youtubeLinkStatus(api).then(setYoutube, () => setYoutube({ enabled: false, linked: false }));
   }, [refreshKey]); // not `api`: it may change identity every render
   useEffect(() => {
     if (!appleMusicSupported) return;
@@ -92,13 +92,13 @@ function useListenOn({ onChosen, refreshKey, initialError }: { onChosen?: () => 
   return { profile, error, note, apple, youtube, choose, linkApple, unlinkApple, linkYt };
 }
 
-/** Two buttons: used by the one-time prompt on Home. */
+/** Two buttons: used by the one-time prompt on Home. YouTube waits for its link status, or a quick tap would save the choice without linking. */
 export function ListenOnChoice({ onChosen }: { onChosen?: () => void }) {
-  const { profile, error, choose } = useListenOn({ onChosen });
+  const { profile, error, youtube, choose } = useListenOn({ onChosen });
   return (
     <View style={{ gap: 8 }}>
       {SERVICES.map(({ value, title }) => (
-        <TapeButton key={value} title={title} variant={profile?.listenOn === value ? 'primary' : 'secondary'} onPress={() => choose(value)} />
+        <TapeButton key={value} title={title} variant={profile?.listenOn === value ? 'primary' : 'secondary'} onPress={() => choose(value)} disabled={value === 'youtube_music' && !youtube} />
       ))}
       {error && <ErrorNote>{error}</ErrorNote>}
     </View>

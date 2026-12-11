@@ -13,9 +13,10 @@ jest.mock('../appleMusic', () => ({
   warmAppleMusic: async () => {},
 }));
 let mockYt = { enabled: false, linked: false };
+let mockYtGate: Promise<void> = Promise.resolve();
 const mockLinkYt = jest.fn();
 jest.mock('../youtubeLink', () => ({
-  youtubeLinkStatus: async () => mockYt,
+  youtubeLinkStatus: () => mockYtGate.then(() => mockYt),
   linkYoutube: (...a: unknown[]) => mockLinkYt(...a),
   unlinkYoutube: jest.fn(),
   youtubeLinkMessage: () => null,
@@ -29,6 +30,7 @@ beforeEach(() => {
   mockState = 'unlinked';
   mockLink.mockResolvedValue({ ok: true, subscribed: true });
   mockYt = { enabled: false, linked: false };
+  mockYtGate = Promise.resolve();
   mockLinkYt.mockResolvedValue({ ok: true });
 });
 
@@ -80,5 +82,18 @@ describe('ListenOnChoice', () => {
     await render(<ListenOnChoice />);
     await fireEvent.press(await screen.findByText('YouTube Music'));
     expect(await screen.findByText(/YouTube Music is still your choice/)).toBeTruthy();
+  });
+
+  it('holds the YouTube button until its link status has loaded', async () => {
+    let open!: () => void;
+    mockYtGate = new Promise<void>((r) => (open = r));
+    mockYt = { enabled: true, linked: false };
+    await render(<ListenOnChoice />);
+    await fireEvent.press(screen.getByText('YouTube Music'));
+    expect(mockUpdate).not.toHaveBeenCalled();
+    open();
+    await waitFor(() => expect(screen.getByLabelText('YouTube Music').props.accessibilityState.disabled).toBe(false));
+    await fireEvent.press(screen.getByText('YouTube Music'));
+    await waitFor(() => expect(mockLinkYt).toHaveBeenCalledTimes(1));
   });
 });

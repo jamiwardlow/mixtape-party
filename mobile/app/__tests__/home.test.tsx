@@ -12,6 +12,13 @@ jest.mock('../../lib/pushToken', () => ({ useClearAppBadge: () => mockClearBadge
 
 let mockProfile: { email: string; displayName?: string | null; listenOn?: string | null } = { email: 'ada@example.com' };
 const mockRefresh = jest.fn();
+jest.mock('../../lib/appleMusicAuth', () => ({ appleMusicSupported: true }));
+jest.mock('../../lib/appleMusic', () => ({
+  appleMusicState: async () => 'unlinked',
+  linkAppleMusic: async () => ({ ok: false, error: "Apple Music access wasn't allowed." }),
+  unlinkAppleMusic: jest.fn(),
+  warmAppleMusic: async () => {},
+}));
 jest.mock('../../lib/storage', () => ({
   deviceStorage: { get: jest.fn(async () => null), set: jest.fn(async () => {}) },
 }));
@@ -183,6 +190,19 @@ describe('listen-on prompt', () => {
     await screen.findByText(/Office League/);
     expect(screen.queryByText('Not now')).toBeNull();
   });
+});
+
+// The real profile refresh drops listenOn's null the moment the choice is saved; a failed link's
+// message must still be readable after that.
+it('keeps the listen-on prompt up to show a failed link after the choice is saved', async () => {
+  mockProfile = { email: 'ada@example.com', displayName: 'Ada', listenOn: null };
+  mockRefresh.mockImplementation(async () => {
+    mockProfile = { ...mockProfile, listenOn: 'apple_music' };
+  });
+  await render(<Home />);
+  await fireEvent.press(await screen.findByLabelText('Apple Music'));
+
+  expect(await screen.findByText(/Apple Music is still your choice/)).toBeTruthy();
 });
 
 // My Account and Sign out moved: the header avatar reaches the first, the account page owns the second.
