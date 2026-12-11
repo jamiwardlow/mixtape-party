@@ -12,7 +12,9 @@ import {
   Screen,
   TapeButton,
   TapeInput,
+  Subtitle,
 } from '../../../lib/ui';
+import { SUBTITLE_MAX } from '../../../lib/rounds';
 import { DeadlineRows, TapeDateField } from '../../../lib/deadlines';
 
 /** One round of the season, as `GET /leagues/:leagueId/rounds` serializes it. */
@@ -21,6 +23,7 @@ interface Round {
   number: number;
   /** Null until someone names it — #74 schedules the season before its themes exist. */
   theme: string | null;
+  subtitle?: string | null;
   submissionDeadline: string;
   guessingDeadline: string;
 }
@@ -29,6 +32,7 @@ interface Draft {
   /** What the round looked like when the host opened it, so the patch can name only what moved. */
   original: Round;
   theme: string;
+  subtitle: string;
   submissionDeadline: Date;
   guessingDeadline: Date;
   /** False once the submission window has shut: PATCH 409s a deadline that has already passed. */
@@ -61,6 +65,7 @@ export default function LeagueSchedule() {
       return;
     }
     const theme = draft.theme.trim();
+    const subtitle = draft.subtitle.trim();
     const submissionDeadline = draft.submissionDeadline.toISOString();
     const guessingDeadline = draft.guessingDeadline.toISOString();
     setSaving(true);
@@ -74,6 +79,8 @@ export default function LeagueSchedule() {
         // An empty theme is the absence of a change, not a change to blank — the API rejects those.
         body: {
           ...(theme && theme !== draft.original.theme ? { theme } : {}),
+          // Unlike a theme, blank is a real value here: it clears the note.
+          ...(subtitle !== (draft.original.subtitle ?? '') ? { subtitle } : {}),
           ...(submissionDeadline !== draft.original.submissionDeadline ? { submissionDeadline } : {}),
           ...(guessingDeadline !== draft.original.guessingDeadline ? { guessingDeadline } : {}),
         },
@@ -144,6 +151,13 @@ export default function LeagueSchedule() {
                       taken={season.filter((r) => r.id !== round.id && r.theme).map((r) => r.theme as string)}
                       onPick={(theme) => setDraft({ ...draft, theme })}
                     />
+                    <TapeInput
+                      placeholder="Subtitle or note (optional)"
+                      testID={`round-${round.number}-subtitle-field`}
+                      value={draft.subtitle}
+                      onChangeText={(subtitle) => setDraft({ ...draft, subtitle })}
+                      maxLength={SUBTITLE_MAX}
+                    />
                     {/* Bounded below by the round before it, which the API refuses to cross (#75), and
                         by now — a deadline in the past retro-closes a phase people are still in. */}
                     {draft.canMoveSubmission && (
@@ -178,6 +192,7 @@ export default function LeagueSchedule() {
                     ) : (
                       <Label>{isHost ? 'Set a theme' : 'Theme not set yet'}</Label>
                     )}
+                    <Subtitle>{round.subtitle}</Subtitle>
                     <DeadlineRows
                       submissionDeadline={submissionAt}
                       guessingDeadline={guessingAt}
@@ -196,6 +211,7 @@ export default function LeagueSchedule() {
                             setDraft({
                               original: round,
                               theme: round.theme ?? '',
+                              subtitle: round.subtitle ?? '',
                               submissionDeadline: submissionAt,
                               guessingDeadline: guessingAt,
                               canMoveSubmission: submissionAt > now,

@@ -84,12 +84,17 @@ export function seasonEntry(round: Pick<RoundSummary, 'phase' | 'submittedCount'
   return round.submittedCount === 0 ? 'no tracks' : 'results';
 }
 
+/** Mirrors MAX_SUBTITLE_LENGTH in `api/src/routes/leagues.ts`. */
+export const SUBTITLE_MAX = 100;
+
 /** A round as both overviews describe it. */
 export interface RoundSummary {
   id: string;
   number: number;
   /** Null until someone names it — #74 schedules the season before its themes exist. */
   theme: string | null;
+  /** Optional one-line note under the theme. */
+  subtitle?: string | null;
   submissionDeadline: string;
   guessingDeadline: string;
   phase: RoundPhase;

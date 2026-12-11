@@ -104,6 +104,7 @@ function serializeRound(round: RoundRow) {
     id: round.id,
     number: round.round_number,
     theme: round.theme,
+    subtitle: round.subtitle,
     submissionOpensAt: round.submission_opens_at,
     submissionDeadline: round.submission_deadline,
     guessingDeadline: round.guessing_deadline,
@@ -116,6 +117,19 @@ const MAX_CLOCK_SKEW_MS = 24 * 60 * 60 * 1000;
 const REFUSAL_STATUS = { invalid: 400, conflict: 409, missing: 404 } as const;
 const refuse = (res: Response, r: Refusal) =>
   res.status(REFUSAL_STATUS[r.refused]).json({ error: r.error });
+
+const MAX_SUBTITLE_LENGTH = 100;
+
+/** A round's note: undefined = not sent, null/blank = none, else trimmed. Over-length is an error string. */
+function parseSubtitle(value: unknown): { value: string | null | undefined } | { error: string } {
+  if (value === undefined) return { value: undefined };
+  if (value !== null && typeof value !== 'string') return { error: 'subtitle must be a string' };
+  const trimmed = value?.trim() || null;
+  if (trimmed && trimmed.length > MAX_SUBTITLE_LENGTH) {
+    return { error: `subtitle must be at most ${MAX_SUBTITLE_LENGTH} characters` };
+  }
+  return { value: trimmed };
+}
 
 function parseRoundInput(
   body: unknown,
@@ -228,6 +242,21 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
       res.status(400).json({ error: 'themes must be an array of strings' });
       return;
     }
+    const { subtitle, subtitles } = req.body ?? {};
+    if (subtitles !== undefined && !Array.isArray(subtitles)) {
+      res.status(400).json({ error: 'subtitles must be an array of strings' });
+      return;
+    }
+    // Round 1's note is its own field, like its theme; the rest come from `subtitles`.
+    const seasonSubtitles: (string | null)[] = [];
+    for (const raw of [subtitle, ...(subtitles ?? []).slice(1, seasonLength)]) {
+      const parsedSubtitle = parseSubtitle(raw);
+      if ('error' in parsedSubtitle) {
+        res.status(400).json({ error: parsedSubtitle.error });
+        return;
+      }
+      seasonSubtitles.push(parsedSubtitle.value ?? null);
+    }
     const seasonThemes: (string | null)[] = Array.from(
       { length: seasonLength },
       (_, i) => (typeof themes?.[i] === 'string' && themes[i].trim()) || null,
@@ -250,6 +279,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
         leagueId,
         planSeason({ createdAt, submissionDeadline: submissionAt, guessingDeadline: guessingAt, seasonLength }),
         [theme, ...seasonThemes.slice(1)],
+        seasonSubtitles,
       );
       const firstRound = rounds.find((row) => row.round_number === 1)!;
 
@@ -286,7 +316,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
         league.host_account_id,
       ]),
       deps.pool.query<RoundRow>(
-        `SELECT id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline FROM rounds WHERE league_id = $1 ${CURRENT_ROUND_CLAUSE}`,
+        `SELECT id, round_number, theme, subtitle, submission_opens_at, submission_deadline, guessing_deadline FROM rounds WHERE league_id = $1 ${CURRENT_ROUND_CLAUSE}`,
         [league.id],
       ),
       deps.pool.query<{ display_name: string | null }>(
@@ -368,7 +398,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     }
 
     const rounds = await deps.pool.query<RoundRow>(
-      `SELECT id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline
+      `SELECT id, round_number, theme, subtitle, submission_opens_at, submission_deadline, guessing_deadline
        FROM rounds WHERE league_id = $1 ORDER BY round_number`,
       [req.params.leagueId],
     );
@@ -400,7 +430,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
       deps.pool.query<RoundRow & { scored: boolean }>(
         // `scored` comes from Postgres's clock, not the app's: correctGuessCounts filters on the
         // same now(), so "after 3 of 8 rounds" can never disagree with the standings beside it.
-        `SELECT id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline,
+        `SELECT id, round_number, theme, subtitle, submission_opens_at, submission_deadline, guessing_deadline,
                 ${roundSql().scored} AS scored
          FROM rounds WHERE league_id = $1 ORDER BY round_number`,
         [leagueId],
@@ -525,6 +555,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
           id: roundId,
           number: round.roundNumber,
           theme: round.theme,
+          subtitle: round.subtitle,
           submissionOpensAt: round.submissionOpensAt,
           submissionDeadline: round.submissionDeadline,
           guessingDeadline: round.guessingDeadline,
@@ -561,6 +592,11 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
       res.status(400).json({ error: 'theme must be a non-empty string' });
       return;
     }
+    const parsedSubtitle = parseSubtitle((req.body ?? {}).subtitle);
+    if ('error' in parsedSubtitle) {
+      res.status(400).json({ error: parsedSubtitle.error });
+      return;
+    }
     // Strings only, because every other type Date happily accepts turns into a real instant --
     // `new Date(null)` and `new Date(false)` are both the epoch, which would slide past a
     // validity check and silently end the round in 1970.
@@ -574,6 +610,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
       req.params.roundId,
       {
         theme: theme === undefined ? undefined : (theme as string).trim(),
+        subtitle: parsedSubtitle.value,
         submissionDeadline: submissionDeadline === undefined ? undefined : new Date(submissionDeadline as string),
         guessingDeadline: guessingDeadline === undefined ? undefined : new Date(guessingDeadline as string),
       },

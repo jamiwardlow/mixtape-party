@@ -124,7 +124,7 @@ export function emptyRoundActivity(): RoundActivity {
  * `guessedPlayers` is safe in every phase: it says who has answered, never what they answered.
  */
 export function describeRound(
-  round: { id: string; number: number; theme: string | null; submissionOpensAt: string | null; submissionDeadline: string; guessingDeadline: string },
+  round: { id: string; number: number; theme: string | null; subtitle?: string | null; submissionOpensAt: string | null; submissionDeadline: string; guessingDeadline: string },
   activity: RoundActivity,
   players: Map<string, Player>,
   viewerAccountId: string,

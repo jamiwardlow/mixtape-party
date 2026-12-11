@@ -168,6 +168,13 @@ export function BodyText({ style, children, ...props }: TextProps) {
   );
 }
 
+/** A round's optional note under its theme. Renders nothing when there is none. */
+export function Subtitle({ children }: { children?: string | null }) {
+  const t = useTheme();
+  if (!children) return null;
+  return <Text style={[styles.label, { color: t.inkMuted, fontFamily: t.font.body, fontStyle: 'italic' }]}>{children}</Text>;
+}
+
 /**
  * Cover art for a submitted track. When the service has none (Bandcamp without an art id) or the image
  * fails to load, shows a sticker tile with a note instead, its color picked from the title so a list

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ResourceGate, useResource } from '../../../lib/client';
 import { submissionPreviewPath, usePreview } from '../../../lib/preview';
 import { guessesLine, nameOf, nextStep, playbackHref, roundStatus, submitterNames, type RoundOverview } from '../../../lib/rounds';
-import { BodyText, HandText, JCard, Label, Screen, ServiceBadge, TapeButton, TrackRow } from '../../../lib/ui';
+import { BodyText, HandText, JCard, Label, Screen, ServiceBadge, Subtitle, TapeButton, TrackRow } from '../../../lib/ui';
 import { DeadlineRows } from '../../../lib/deadlines';
 
 /**
@@ -60,6 +60,7 @@ export default function RoundOverview() {
         <JCard>
           <HandText testID="round-heading">{`Round ${round.number}`}</HandText>
           {round.theme ? <BodyText>{round.theme}</BodyText> : <Label>Theme not set yet</Label>}
+          <Subtitle>{round.subtitle}</Subtitle>
           <DeadlineRows
             submissionDeadline={new Date(round.submissionDeadline)}
             guessingDeadline={new Date(round.guessingDeadline)}

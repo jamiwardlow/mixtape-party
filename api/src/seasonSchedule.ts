@@ -181,12 +181,13 @@ export interface RoundRow {
   id: string;
   round_number: number;
   theme: string | null;
+  subtitle: string | null;
   submission_opens_at: string | null;
   submission_deadline: string;
   guessing_deadline: string;
 }
 
-const ROUND_COLUMNS = 'id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline';
+const ROUND_COLUMNS = 'id, round_number, theme, subtitle, submission_opens_at, submission_deadline, guessing_deadline';
 
 /** Inserts a planned season. themes[i] names round i + 1; null leaves it for the host to name later. */
 export async function insertSeason(
@@ -194,18 +195,20 @@ export async function insertSeason(
   leagueId: string,
   windows: RoundWindows[],
   themes: (string | null)[],
+  subtitles: (string | null)[] = [],
 ): Promise<RoundRow[]> {
   const rows = windows.map((w, i) => ({
     round_number: i + 1,
     theme: themes[i],
+    subtitle: subtitles[i] ?? null,
     submission_opens_at: w.submissionOpensAt,
     submission_deadline: w.submissionDeadline,
     guessing_deadline: w.guessingDeadline,
   }));
   const result = await client.query<RoundRow>(
-    `INSERT INTO rounds (league_id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline)
-     SELECT $1, v.round_number, v.theme, v.submission_opens_at, v.submission_deadline, v.guessing_deadline
-     FROM jsonb_to_recordset($2::jsonb) AS v(round_number int, theme text, submission_opens_at timestamptz,
+    `INSERT INTO rounds (league_id, round_number, theme, subtitle, submission_opens_at, submission_deadline, guessing_deadline)
+     SELECT $1, v.round_number, v.theme, v.subtitle, v.submission_opens_at, v.submission_deadline, v.guessing_deadline
+     FROM jsonb_to_recordset($2::jsonb) AS v(round_number int, theme text, subtitle text, submission_opens_at timestamptz,
                                              submission_deadline timestamptz, guessing_deadline timestamptz)
      RETURNING ${ROUND_COLUMNS}`,
     [leagueId, JSON.stringify(rows)],
@@ -235,12 +238,18 @@ async function lockSeason(client: PoolClient, leagueId: string): Promise<Schedul
   }));
 }
 
-/** Applies a plan's writes in one statement. `theme` renames the round it is keyed by. */
-async function writeRounds(client: PoolClient, writes: RoundWrite[], theme?: { roundId: string; theme: string }) {
+/** Applies a plan's writes in one statement. `theme` renames the round it is keyed by; `subtitle` (null clears) likewise. */
+async function writeRounds(
+  client: PoolClient,
+  writes: RoundWrite[],
+  theme?: { roundId: string; theme?: string; subtitle?: string | null },
+) {
   if (writes.length === 0) return [];
   const rows = writes.map((w) => ({
     id: w.id,
     theme: w.id === theme?.roundId ? theme.theme : null,
+    set_subtitle: w.id === theme?.roundId && theme.subtitle !== undefined,
+    subtitle: w.id === theme?.roundId ? theme.subtitle ?? null : null,
     submission_opens_at: w.submissionOpensAt,
     submission_deadline: w.submissionDeadline,
     guessing_deadline: w.guessingDeadline,
@@ -249,11 +258,12 @@ async function writeRounds(client: PoolClient, writes: RoundWrite[], theme?: { r
   const result = await client.query<RoundRow>(
     `UPDATE rounds r
      SET theme = COALESCE(v.theme, r.theme),
+         subtitle = CASE WHEN v.set_subtitle THEN v.subtitle ELSE r.subtitle END,
          submission_opens_at = v.submission_opens_at,
          submission_deadline = v.submission_deadline,
          guessing_deadline = v.guessing_deadline,
          ${FLAGS.map((f) => `${f} = CASE WHEN v.${f} THEN NULL ELSE r.${f} END`).join(',\n         ')}
-     FROM jsonb_to_recordset($1::jsonb) AS v(id uuid, theme text, submission_opens_at timestamptz,
+     FROM jsonb_to_recordset($1::jsonb) AS v(id uuid, theme text, set_subtitle boolean, subtitle text, submission_opens_at timestamptz,
        submission_deadline timestamptz, guessing_deadline timestamptz, ${FLAGS.map((f) => `${f} boolean`).join(', ')})
      WHERE r.id = v.id
      RETURNING ${ROUND_COLUMNS.split(', ').map((c) => `r.${c}`).join(', ')}`,
@@ -282,13 +292,14 @@ export function editRound(
   pool: Pool,
   leagueId: string,
   roundId: string,
-  patch: { theme?: string; submissionDeadline?: Date; guessingDeadline?: Date },
+  patch: { theme?: string; subtitle?: string | null; submissionDeadline?: Date; guessingDeadline?: Date },
   now: Date,
 ): Promise<RoundRow[] | Refusal> {
   return inTransaction(pool, async (client) => {
     const plan = planRoundEdit(await lockSeason(client, leagueId), roundId, patch, now);
     if ('refused' in plan) return plan;
-    return writeRounds(client, plan, patch.theme === undefined ? undefined : { roundId, theme: patch.theme });
+    const named = patch.theme !== undefined || patch.subtitle !== undefined;
+    return writeRounds(client, plan, named ? { roundId, theme: patch.theme, subtitle: patch.subtitle } : undefined);
   });
 }
 

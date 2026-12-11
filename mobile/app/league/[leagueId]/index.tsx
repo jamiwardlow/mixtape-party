@@ -19,6 +19,7 @@ import {
   TapeButton,
   focusRing,
   type WebState,
+  Subtitle,
 } from '../../../lib/ui';
 import { DeadlineRows } from '../../../lib/deadlines';
 
@@ -122,6 +123,7 @@ export default function LeagueOverview() {
             ) : (
               <Label>{league.isHost ? 'Set a theme' : 'Theme not set yet'}</Label>
             )}
+            <Subtitle>{current.subtitle}</Subtitle>
             <DeadlineRows
               submissionDeadline={new Date(current.submissionDeadline)}
               guessingDeadline={new Date(current.guessingDeadline)}
@@ -195,6 +197,7 @@ export default function LeagueOverview() {
                   ) : (
                     <Label>{league.isHost ? 'Set a theme' : 'Theme not set yet'}</Label>
                   )}
+                  <Subtitle>{round.subtitle}</Subtitle>
                   <DeadlineRows
                     submissionDeadline={new Date(round.submissionDeadline)}
                     guessingDeadline={new Date(round.guessingDeadline)}

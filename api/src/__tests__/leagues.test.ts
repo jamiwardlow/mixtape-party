@@ -41,6 +41,7 @@ async function scheduleOf(leagueId: string) {
     id: string;
     round_number: number;
     theme: string | null;
+    subtitle: string | null;
     submission_opens_at: Date;
     submission_deadline: Date;
     guessing_deadline: Date;
@@ -49,7 +50,7 @@ async function scheduleOf(leagueId: string) {
     submission_last_call_sent_at: Date | null;
     guessing_last_call_sent_at: Date | null;
   }>(
-    `SELECT id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline,
+    `SELECT id, round_number, theme, subtitle, submission_opens_at, submission_deadline, guessing_deadline,
             submission_reminder_sent_at, guessing_reminder_sent_at,
             submission_last_call_sent_at, guessing_last_call_sent_at
      FROM rounds WHERE league_id = $1 ORDER BY round_number`,
@@ -208,6 +209,31 @@ describe('POST /leagues', () => {
       null,
       'One hit wonders',
     ]);
+  });
+
+  it('stores subtitles for round 1 and rounds 2..N, blank as null', async () => {
+    const { app } = buildApp();
+    const host = await signUp(app, 'host-subtitles@example.com');
+
+    const created = await request(app)
+      .post('/leagues')
+      .set('Authorization', `Bearer ${host.token}`)
+      .send({ name: 'Office League', seasonLength: 3, ...round1, subtitle: ' Vibes only ', subtitles: [null, 'No repeat artists', '  '] });
+
+    expect(created.status).toBe(201);
+    expect(created.body.round.subtitle).toBe('Vibes only');
+    expect((await scheduleOf(created.body.leagueId)).map((r) => r.subtitle)).toEqual(['Vibes only', 'No repeat artists', null]);
+  });
+
+  it('rejects an over-length subtitle at creation', async () => {
+    const { app } = buildApp();
+    const host = await signUp(app, 'host-subtitle-long@example.com');
+    const post = (body: object) =>
+      request(app).post('/leagues').set('Authorization', `Bearer ${host.token}`).send({ name: 'L', seasonLength: 3, ...round1, ...body });
+
+    expect((await post({ subtitle: 'x'.repeat(101) })).status).toBe(400);
+    expect((await post({ subtitles: [null, 'x'.repeat(101)] })).status).toBe(400);
+    expect((await testDb.pool.query('SELECT 1 FROM rounds')).rowCount).toBe(0);
   });
 
   it('rejects themes that are not strings', async () => {
@@ -517,6 +543,38 @@ describe('DELETE /rounds/:roundId', () => {
 
 describe('PATCH /rounds/:roundId', () => {
   const DAY = 24 * 60 * 60 * 1000;
+
+  it('sets, edits and clears a subtitle without touching the theme', async () => {
+    const { app } = buildApp();
+    const { host, leagueId, rounds } = await createSeason(app, 'patch-subtitle@example.com');
+    const patch = (body: object) =>
+      request(app).patch(`/rounds/${rounds[2].id}`).set('Authorization', `Bearer ${host.token}`).send(body);
+
+    await patch({ theme: 'Deep cuts' });
+    const set = await patch({ subtitle: '  No repeat artists  ' });
+    expect(set.status).toBe(200);
+    expect(set.body.rounds[0]).toMatchObject({ theme: 'Deep cuts', subtitle: 'No repeat artists' });
+    expect((await scheduleOf(leagueId))[2]).toMatchObject({ theme: 'Deep cuts', subtitle: 'No repeat artists' });
+
+    // Sending only a theme leaves the note alone.
+    await patch({ theme: 'Deeper cuts' });
+    expect((await scheduleOf(leagueId))[2].subtitle).toBe('No repeat artists');
+
+    expect((await patch({ subtitle: '' })).body.rounds[0].subtitle).toBeNull();
+    await patch({ subtitle: 'again' });
+    expect((await patch({ subtitle: null })).body.rounds[0].subtitle).toBeNull();
+    expect((await scheduleOf(leagueId))[2]).toMatchObject({ theme: 'Deeper cuts', subtitle: null });
+  });
+
+  it('rejects an over-length or non-string subtitle', async () => {
+    const { app } = buildApp();
+    const { host, rounds } = await createSeason(app, 'patch-subtitle-bad@example.com');
+    const patch = (subtitle: unknown) =>
+      request(app).patch(`/rounds/${rounds[2].id}`).set('Authorization', `Bearer ${host.token}`).send({ subtitle });
+    expect((await patch('x'.repeat(101))).status).toBe(400);
+    expect((await patch(7)).status).toBe(400);
+    expect((await patch('x'.repeat(100))).status).toBe(200);
+  });
 
   it('rejects requests without a session', async () => {
     const { app } = buildApp();
@@ -962,6 +1020,7 @@ describe('GET /leagues/:leagueId/rounds', () => {
       'number',
       'submissionDeadline',
       'submissionOpensAt',
+      'subtitle',
       'theme',
     ]);
   });

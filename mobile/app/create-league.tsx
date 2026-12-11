@@ -18,6 +18,7 @@ import {
   TapeInput,
 } from '../lib/ui';
 import { DeadlineRows, TapeDateField } from '../lib/deadlines';
+import { SUBTITLE_MAX } from '../lib/rounds';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -65,6 +66,8 @@ export default function CreateLeague() {
   const [name, setName] = useState('');
   const [seasonLength, setSeasonLength] = useState('8');
   const [theme, setTheme] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [laterSubtitles, setLaterSubtitles] = useState<Record<number, string>>({});
   // Themes for rounds 2..N, keyed by round number. Sparse on purpose: a round nobody named stays
   // unthemed, which the schedule screen can fill in later.
   const [laterThemes, setLaterThemes] = useState<Record<number, string>>({});
@@ -128,6 +131,9 @@ export default function CreateLeague() {
         theme,
         // themes[n - 1] is round n's theme; round 1's is the `theme` field above.
         themes: Array.from({ length: rounds }, (_, i) => laterThemes[i + 1] ?? null),
+        // Optional note under the theme, same shape: round 1 on its own, the rest parallel to themes.
+        subtitle,
+        subtitles: Array.from({ length: rounds }, (_, i) => laterSubtitles[i + 1] ?? null),
         submissionDeadline: submissionDeadline.toISOString(),
         guessingDeadline: guessingDeadline.toISOString(),
         now: openedAt.toISOString(),
@@ -184,6 +190,13 @@ export default function CreateLeague() {
         <HandText>Round 1</HandText>
         <TapeInput placeholder="Theme" value={theme} onChangeText={setTheme} />
         <ThemeIdeas taken={othersThemes(1)} onPick={setTheme} />
+        <TapeInput
+          placeholder="Subtitle or note (optional)"
+          testID="round-1-subtitle"
+          value={subtitle}
+          onChangeText={setSubtitle}
+          maxLength={SUBTITLE_MAX}
+        />
         <TapeDateField
           label="Submission deadline"
           testID="submission-deadline"
@@ -217,6 +230,13 @@ export default function CreateLeague() {
                 <ThemeIdeas
                   taken={othersThemes(round.number)}
                   onPick={(text) => setLaterThemes((prev) => ({ ...prev, [round.number]: text }))}
+                />
+                <TapeInput
+                  placeholder="Subtitle or note (optional)"
+                  testID={`preview-round-${round.number}-subtitle`}
+                  value={laterSubtitles[round.number] ?? ''}
+                  onChangeText={(text) => setLaterSubtitles((prev) => ({ ...prev, [round.number]: text }))}
+                  maxLength={SUBTITLE_MAX}
                 />
                 <DeadlineRows
                   submissionDeadline={round.submissionDeadline}

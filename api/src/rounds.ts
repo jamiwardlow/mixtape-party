@@ -16,6 +16,8 @@ export interface RoundInfo {
   roundNumber: number;
   /** Null until the host names one: rounds 2..N are scheduled before anyone picks a theme. */
   theme: string | null;
+  /** Optional one-line note under the theme. */
+  subtitle: string | null;
   /** Null on legacy rows that predate the column: treated as already open. */
   submissionOpensAt: string | null;
   submissionDeadline: string;
@@ -27,11 +29,12 @@ export async function loadRound(pool: Pool, roundId: string): Promise<RoundInfo 
     league_id: string;
     round_number: number;
     theme: string | null;
+    subtitle: string | null;
     submission_opens_at: string | null;
     submission_deadline: string;
     guessing_deadline: string;
   }>(
-    `SELECT league_id, round_number, theme, submission_opens_at, submission_deadline, guessing_deadline
+    `SELECT league_id, round_number, theme, subtitle, submission_opens_at, submission_deadline, guessing_deadline
      FROM rounds WHERE id = $1`,
     [roundId],
   );
@@ -41,6 +44,7 @@ export async function loadRound(pool: Pool, roundId: string): Promise<RoundInfo 
         leagueId: round.league_id,
         roundNumber: round.round_number,
         theme: round.theme,
+        subtitle: round.subtitle,
         submissionOpensAt: round.submission_opens_at,
         submissionDeadline: round.submission_deadline,
         guessingDeadline: round.guessing_deadline,
