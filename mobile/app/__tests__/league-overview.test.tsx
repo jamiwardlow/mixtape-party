@@ -8,8 +8,9 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 
+let mockProfile: { id: string } | undefined;
 jest.mock('../../lib/session', () => ({
-  useSession: () => ({ token: 'tok-1' }),
+  useSession: () => ({ token: 'tok-1', profile: mockProfile }),
 }));
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -219,6 +220,15 @@ it('gives the host the schedule editor and everyone else nothing to be refused b
 
   await show(inRound(submissionRound));
   expect(screen.queryByText('Edit the season schedule')).toBeNull();
+});
+
+it('offers to edit guesses once you have guessed every track', async () => {
+  mockProfile = { id: 'a' }; // Ada is in guessingRound.guessedPlayers
+  await show(inRound(guessingRound));
+
+  expect(screen.getByText('Edit guesses')).toBeTruthy();
+  expect(screen.queryByText('Guess the submitters')).toBeNull();
+  mockProfile = undefined;
 });
 
 it('routes the current round’s CTA into the screen its phase calls for', async () => {

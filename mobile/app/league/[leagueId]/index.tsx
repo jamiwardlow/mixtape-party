@@ -95,7 +95,7 @@ export default function LeagueOverview() {
   const { league, members, standings, scoredRoundCount, winners, rounds } = overview;
   // The API marks exactly one round current, and keeps marking the last one between seasons.
   const current = rounds.find((round) => round.isCurrent);
-  const step = current && nextStep(current, hasSubmitted(current, profile?.id));
+  const step = current && nextStep(current, hasSubmitted(current, profile?.id), current.guessedPlayers.some((g) => g.accountId === profile?.id));
 
   return (
     <Screen label={league.name} wide back={{ label: 'Back to home', onPress: () => router.replace('/home') }}>

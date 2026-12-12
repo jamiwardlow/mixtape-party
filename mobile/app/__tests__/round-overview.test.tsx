@@ -151,6 +151,13 @@ it('names your track and offers to change it while submissions are open', async 
   expect(router.push).toHaveBeenCalledWith({ pathname: '/round/[roundId]/submit', params: { roundId: 'r2', edit: '1' } });
 });
 
+it('offers to edit guesses once every track is guessed', async () => {
+  await show({ ...guessingRound, you: { ...guessingRound.you, guessesRemaining: 0 } });
+
+  expect(screen.getByText('Edit guesses')).toBeTruthy();
+  expect(screen.queryByText('Guess the submitters')).toBeNull();
+});
+
 it('still asks for a track when you have none', async () => {
   await show({ ...submissionRound, you: { submitted: false, guessesRemaining: 0, submission: null } });
 

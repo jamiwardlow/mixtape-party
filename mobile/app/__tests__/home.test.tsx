@@ -38,7 +38,7 @@ const leagues = [
   {
     id: 'league-1',
     name: 'Office League',
-    round: { id: 'r2', number: 2, theme: 'Songs about rain', phase: 'guessing', needsAction: true },
+    round: { id: 'r2', number: 2, theme: 'Songs about rain', phase: 'guessing', guessedAll: false, needsAction: true },
   },
 ];
 
@@ -64,6 +64,14 @@ it('still says which phase each season is in', async () => {
   await render(<Home />);
 
   expect(await screen.findByText(/Guess the submitters/)).toBeTruthy();
+});
+
+it('says Edit guesses once every guess is in', async () => {
+  leagues[0].round.guessedAll = true;
+  await render(<Home />);
+
+  expect(await screen.findByText(/Edit guesses/)).toBeTruthy();
+  leagues[0].round.guessedAll = false;
 });
 
 // Two buttons per card to two season screens is the shelf becoming the hub it delegates to.

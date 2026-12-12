@@ -29,7 +29,7 @@ export default function RoundOverview() {
   }
 
   const { leagueId, leagueName, round } = overview;
-  const step = nextStep(round, !!round.you.submission);
+  const step = nextStep(round, !!round.you.submission, round.you.guessesRemaining === 0);
   const guesses = guessesLine(round);
   const submitted = submitterNames(round);
 

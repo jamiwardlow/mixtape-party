@@ -431,8 +431,12 @@ describe('GET /leagues/mine', () => {
     await testDb.pool.query('UPDATE rounds SET guessing_reminder_sent_at = now() WHERE id = $1', [roundId]);
     expect(await mineOf(host.token)).toBe(true);
     const otherSubmission = (await testDb.pool.query('SELECT id FROM submissions WHERE account_id = $1', [other.accountId])).rows[0].id;
+    const guessedAllOf = async (token: string) =>
+      (await request(app).get('/leagues/mine').set('Authorization', `Bearer ${token}`)).body.leagues[0].round.guessedAll;
+    expect(await guessedAllOf(host.token)).toBe(false);
     await guess(app, roundId, otherSubmission, host.token, other.accountId);
     expect(await mineOf(host.token)).toBe(false);
+    expect(await guessedAllOf(host.token)).toBe(true);
   });
 
   it('stays on round 1 while it is open, even though the whole season already exists', async () => {

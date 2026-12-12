@@ -20,16 +20,16 @@ const PHASE_META: Record<RoundPhase, { label: string; segment: 'submit' | 'guess
   results: { label: 'See results', segment: 'results' },
 };
 
-/** PHASE_META's label, except that once your track is in, the submission phase offers to edit it. */
-export const phaseLabel = (phase: RoundPhase, submitted: boolean) =>
-  phase === 'submission' && submitted ? 'Edit your track' : PHASE_META[phase].label;
+/** PHASE_META's label, except that once your track (or all your guesses) are in, the phase offers to edit them. */
+export const phaseLabel = (phase: RoundPhase, submitted: boolean, guessedAll = false) =>
+  phase === 'submission' && submitted ? 'Edit your track' : phase === 'guessing' && guessedAll ? 'Edit guesses' : PHASE_META[phase].label;
 
 /** The round's CTA: what to do now and where to go. Null while upcoming, since nothing is open yet. */
-export function nextStep(round: { id: string; phase: RoundPhase }, submitted: boolean) {
+export function nextStep(round: { id: string; phase: RoundPhase }, submitted: boolean, guessedAll = false) {
   if (round.phase === 'upcoming') return null;
   const edit = round.phase === 'submission' && submitted;
   return {
-    label: phaseLabel(round.phase, submitted),
+    label: phaseLabel(round.phase, submitted, guessedAll),
     href: {
       pathname: `/round/[roundId]/${PHASE_META[round.phase].segment}` as const,
       params: edit ? { roundId: round.id, edit: '1' } : { roundId: round.id },

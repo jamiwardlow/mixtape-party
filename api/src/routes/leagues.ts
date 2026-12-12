@@ -43,6 +43,7 @@ function summarizeRound(
     theme: row.theme,
     phase,
     submitted: row.submitted,
+    guessedAll: !row.owes_guesses,
     // Drives the iOS app badge: your track is missing while submitting, or guesses are owed while
     // guessing -- but only once this phase's reminder has gone out (a last call marks it sent too).
     needsAction: row.reminded && ((phase === 'submission' && !row.submitted) || (phase === 'guessing' && row.owes_guesses)),

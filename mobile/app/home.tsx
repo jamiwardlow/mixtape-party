@@ -31,6 +31,8 @@ interface RoundSummary {
   phase: RoundPhase;
   /** False while the season is too small to guess in, even though the clock says guessing. */
   submitted: boolean;
+  /** No guesses owed -- only meaningful while guessing. */
+  guessedAll: boolean;
   /** Your track is missing, or guesses are owed. */
   needsAction: boolean;
 }
@@ -200,7 +202,7 @@ export default function Home() {
                             <HandText>{league.name}</HandText>
                             {league.round && (
                               <Label>
-                                {`${league.round.theme ?? `Round ${league.round.number}`}: ${phaseLabel(league.round.phase, league.round.submitted)}`}
+                                {`${league.round.theme ?? `Round ${league.round.number}`}: ${phaseLabel(league.round.phase, league.round.submitted, league.round.guessedAll)}`}
                               </Label>
                             )}
                           </JCard>
