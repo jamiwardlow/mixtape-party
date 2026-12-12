@@ -85,6 +85,13 @@ export default function GuessRound() {
   const { react, favorite } = useTrackReactions(setTracks);
   const { playingId, toggle } = usePreview(useMemo(() => previewPath(roundId), [roundId]), tracks);
 
+  // Guesses already saved on tap; Save flushes any comment still sitting in a box, then leaves.
+  async function saveAndLeave() {
+    const dirty = (tracks ?? []).filter((t) => (t.mine || t.guessedAccountId) && (drafts[t.submissionId] ?? '').trim() !== (t.comment ?? ''));
+    await Promise.all(dirty.map((t) => saveComment(t.submissionId)));
+    router.replace('/home');
+  }
+
   // Each player can be guessed on one track only.
   const guessedIds = new Set((tracks ?? []).map((t) => t.guessedAccountId).filter(Boolean));
 
@@ -98,6 +105,12 @@ export default function GuessRound() {
           data={tracks ?? []}
           keyExtractor={(item) => item.submissionId}
           ItemSeparatorComponent={Sprocket}
+          ListFooterComponent={
+            <View style={{ gap: 8, paddingTop: 16 }}>
+              <TapeButton title="Save" onPress={saveAndLeave} />
+              <TapeButton title="Cancel" onPress={() => router.replace('/home')} variant="secondary" />
+            </View>
+          }
           renderItem={({ item }) => (
             <JCard>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
