@@ -8,7 +8,7 @@
  */
 import type { Pool } from 'pg';
 import { roundSql } from './roundTimeline.js';
-import type { Player } from './rounds.js';
+import { avatarUrlOf, type Player } from './rounds.js';
 
 export interface GuessFacts {
   guesserId: string;
@@ -73,20 +73,20 @@ type Bestie = Player & { count: number };
  */
 export async function topBesties(pool: Pool, accountId: string, direction: 'guessedMe' | 'iGuessed', leagueId?: string): Promise<Bestie[]> {
   const [meCol, themCol] = direction === 'guessedMe' ? ['s.account_id', 'g.guesser_account_id'] : ['g.guesser_account_id', 's.account_id'];
-  const result = await pool.query<{ account_id: string; display_name: string | null; count: string }>(
-    `SELECT a.id AS account_id, a.display_name, count(*) AS count
+  const result = await pool.query<{ account_id: string; display_name: string | null; avatar_updated_at: Date | null; count: string }>(
+    `SELECT a.id AS account_id, a.display_name, a.avatar_updated_at, count(*) AS count
      FROM guesses g
      JOIN submissions s ON s.id = g.submission_id
      JOIN rounds r ON r.id = s.round_id
      JOIN accounts a ON a.id = ${themCol}
      WHERE ${meCol} = $1 AND ${correctGuessSql()}
        AND ${roundSql('r').scored}${leagueId ? ' AND r.league_id = $2' : ''}
-     GROUP BY a.id, a.display_name
+     GROUP BY a.id, a.display_name, a.avatar_updated_at
      ORDER BY count(*) DESC, a.display_name, a.id
      LIMIT 3`,
     leagueId ? [accountId, leagueId] : [accountId],
   );
-  return result.rows.map((row) => ({ accountId: row.account_id, displayName: row.display_name, count: Number(row.count) }));
+  return result.rows.map((row) => ({ accountId: row.account_id, displayName: row.display_name, avatarUrl: avatarUrlOf(row.account_id, row.avatar_updated_at), count: Number(row.count) }));
 }
 
 /** A guess on every track in the round but your own; a non-submitter owes one on all of them. */

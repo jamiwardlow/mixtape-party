@@ -57,7 +57,7 @@ describe('GET /accounts/me/besties', () => {
 
     await closeGuessingWindow(testDb.pool, league.roundId);
     const res = await besties(app, me.token);
-    expect(res.body.guessedMe).toEqual([{ accountId: league.members[2].accountId, displayName: null, count: 1 }]);
+    expect(res.body.guessedMe).toEqual([{ accountId: league.members[2].accountId, displayName: null, avatarUrl: null, count: 1 }]);
     expect(res.body.iGuessed.map((b: { accountId: string }) => b.accountId).sort()).toEqual(
       [league.members[1].accountId, league.members[2].accountId].sort(),
     );
@@ -84,8 +84,8 @@ describe('GET /accounts/me/besties', () => {
     await closeGuessingWindow(testDb.pool, b.body.round.id);
 
     const res = await besties(app, me.token);
-    expect(res.body.guessedMe).toEqual([{ accountId: a.members[1].accountId, displayName: null, count: 2 }]);
-    expect(res.body.iGuessed).toEqual([{ accountId: a.members[1].accountId, displayName: null, count: 1 }]);
+    expect(res.body.guessedMe).toEqual([{ accountId: a.members[1].accountId, displayName: null, avatarUrl: null, count: 2 }]);
+    expect(res.body.iGuessed).toEqual([{ accountId: a.members[1].accountId, displayName: null, avatarUrl: null, count: 1 }]);
   });
 
   it('caps at 3 and orders ties by display name', async () => {
@@ -144,9 +144,9 @@ describe('GET /leagues/:leagueId/besties', () => {
     await closeGuessingWindow(testDb.pool, b.body.round.id);
 
     const inA = await leagueBesties(app, a.leagueId, me.token);
-    expect(inA.body.guessedMe).toEqual([{ accountId: a.members[1].accountId, displayName: null, count: 1 }]);
+    expect(inA.body.guessedMe).toEqual([{ accountId: a.members[1].accountId, displayName: null, avatarUrl: null, count: 1 }]);
     const inB = await leagueBesties(app, b.body.leagueId, me.token);
-    expect(inB.body.guessedMe).toEqual([{ accountId: third.accountId, displayName: null, count: 1 }]);
+    expect(inB.body.guessedMe).toEqual([{ accountId: third.accountId, displayName: null, avatarUrl: null, count: 1 }]);
     expect(inB.body.iGuessed).toEqual([]);
   });
 });
