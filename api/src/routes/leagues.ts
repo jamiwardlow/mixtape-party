@@ -664,8 +664,9 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     res.status(204).end();
   });
 
-  // Host removes a player. Their tracks and guesses go with them: leaving a ghost submission in the
-  // current round would keep counting toward "N of M submitted" and still be guessable.
+  // Host removes a player, or a player leaves. Their tracks and guesses go with them: leaving a ghost
+  // submission in the current round would keep counting toward "N of M submitted" and still be
+  // guessable. Only a host removal bans the invite code; a player who left may rejoin.
   router.delete('/leagues/:leagueId/members/:accountId', requireAuth(deps), async (req, res) => {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const { leagueId, accountId: targetId } = req.params;
@@ -674,12 +675,13 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
       res.status(404).json({ error: 'season not found' });
       return;
     }
-    if (league.hostAccountId !== accountId) {
+    const leaving = targetId === accountId;
+    if (league.hostAccountId !== accountId && !leaving) {
       res.status(403).json({ error: 'only the season host can remove players' });
       return;
     }
     if (targetId === league.hostAccountId) {
-      res.status(400).json({ error: 'the host cannot be removed; delete the season instead' });
+      res.status(400).json({ error: 'the host cannot leave; delete the season instead' });
       return;
     }
     const client = await deps.pool.connect();
@@ -695,7 +697,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
         [leagueId, targetId],
       );
       const removed = await client.query('DELETE FROM league_members WHERE league_id = $1 AND account_id = $2', [leagueId, targetId]);
-      if (removed.rowCount) {
+      if (removed.rowCount && !leaving) {
         await client.query('INSERT INTO league_removed (league_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [leagueId, targetId]);
       }
       await client.query('COMMIT');

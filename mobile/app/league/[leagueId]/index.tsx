@@ -40,8 +40,8 @@ interface Overview extends SeasonResult {
   rounds: OverviewRound[];
 }
 
-/** Quiet link at the end of the page; one tap opens an inline confirm card (#183). */
-function DeleteLeague({ name, roundCount, onDelete }: { name: string; roundCount: number; onDelete: () => void }) {
+/** Quiet link at the end of the page; one tap opens an inline confirm card (#183). The host deletes, a player leaves. */
+function ExitLeague({ verb, name, body, onConfirm }: { verb: 'Delete' | 'Leave'; name: string; body: string; onConfirm: () => void }) {
   const t = useTheme();
   const [confirming, setConfirming] = useState(false);
   return (
@@ -49,19 +49,17 @@ function DeleteLeague({ name, roundCount, onDelete }: { name: string; roundCount
       <View style={{ borderTopWidth: 2, borderStyle: 'dashed', borderColor: t.ink, opacity: 0.25 }} />
       {confirming ? (
         <JCard>
-          <HandText>Delete "{name}"?</HandText>
-          <BodyText>
-            {roundCount} {roundCount === 1 ? 'round' : 'rounds'} and all submissions go with it. This can't be undone.
-          </BodyText>
+          <HandText>{verb} "{name}"?</HandText>
+          <BodyText>{body}</BodyText>
           <View style={styles.inline}>
-            <TapeButton title="Keep it" variant="secondary" onPress={() => setConfirming(false)} />
-            <TapeButton title="Delete" variant="danger" onPress={onDelete} />
+            <TapeButton title={verb === 'Delete' ? 'Keep it' : 'Stay'} variant="secondary" onPress={() => setConfirming(false)} />
+            <TapeButton title={verb} variant="danger" onPress={onConfirm} />
           </View>
         </JCard>
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Delete season"
+          accessibilityLabel={`${verb} season`}
           onPress={() => setConfirming(true)}
           style={({ focused }: WebState) => [
             { minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
@@ -69,7 +67,7 @@ function DeleteLeague({ name, roundCount, onDelete }: { name: string; roundCount
           ]}
         >
           <Text style={{ color: t.ink, opacity: 0.75, fontFamily: t.font.body, fontSize: 14, textDecorationLine: 'underline' }}>
-            Delete season
+            {verb} season
           </Text>
         </Pressable>
       )}
@@ -241,12 +239,22 @@ export default function LeagueOverview() {
           />
         )}
 
-        {league.isHost && (
-          <DeleteLeague
+        {league.isHost ? (
+          <ExitLeague
+            verb="Delete"
             name={league.name}
-            roundCount={rounds.length}
-            onDelete={async () => {
+            body={`${rounds.length} ${rounds.length === 1 ? 'round' : 'rounds'} and all submissions go with it. This can't be undone.`}
+            onConfirm={async () => {
               if ((await api(`/leagues/${league.id}`, { method: 'DELETE' })).ok) router.replace('/home');
+            }}
+          />
+        ) : profile && (
+          <ExitLeague
+            verb="Leave"
+            name={league.name}
+            body="Your tracks and guesses in this season will be deleted. You can rejoin with the invite link."
+            onConfirm={async () => {
+              if ((await api(`/leagues/${league.id}/members/${profile.id}`, { method: 'DELETE' })).ok) router.replace('/home');
             }}
           />
         )}

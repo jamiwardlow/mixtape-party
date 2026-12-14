@@ -1429,4 +1429,16 @@ describe('DELETE /leagues/:leagueId', () => {
     expect((await request(app).get(`/leagues/${leagueId}/overview`).set(auth(player.token))).status).toBe(403);
     expect((await request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth(player.token))).status).toBe(403);
   });
+
+  it('lets a player leave a season and rejoin later', async () => {
+    const { app } = buildApp();
+    const { leagueId, inviteCode } = await createSeason(app, 'leave-host@example.com');
+    const player = await signUp(app, 'leave-member@example.com');
+    const auth = { Authorization: `Bearer ${player.token}` };
+    await request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth);
+
+    expect((await request(app).delete(`/leagues/${leagueId}/members/${player.accountId}`).set(auth)).status).toBe(204);
+    expect((await request(app).get(`/leagues/${leagueId}/overview`).set(auth)).status).toBe(403);
+    expect((await request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth)).status).not.toBe(403);
+  });
 });
