@@ -231,6 +231,13 @@ export default function SubmitTrack() {
         ) : (
           <ErrorNote>{LINK_HINT}</ErrorNote>
         ))}
+      {results[0]?.noAudio && (
+        <BodyText style={{ opacity: 0.8, fontSize: 13 }}>
+          {degraded
+            ? 'YouTube Music isn’t responding right now, so these results are from Apple Music and have no audio clip. Try again in a minute for playable results.'
+            : 'Not found on YouTube Music, so these results are from Apple Music. Players will see the title and artist but can’t hear a clip.'}
+        </BodyText>
+      )}
       {results.map((item, i) => (
         <Fragment key={item.externalId}>
           {i > 0 && <Sprocket />}
@@ -254,13 +261,12 @@ export default function SubmitTrack() {
               />
             </View>
           </View>
-          {item.noAudio ? <BodyText style={{ opacity: 0.6, fontSize: 12 }}>No audio clip: players will see the title and artist but can’t hear it.</BodyText> : null}
+          {item.noAudio ? <BodyText style={{ opacity: 0.6, fontSize: 12 }}>No audio clip</BodyText> : null}
         </Fragment>
       ))}
       {searched && !searching && results.length === 0 && !error && (
         <BodyText>Nothing found. Paste a link from Bandcamp or YouTube Music instead.</BodyText>
       )}
-      {degraded && results.length > 0 && <BodyText style={{ opacity: 0.6, fontSize: 12 }}>Some results may be missing.</BodyText>}
         </>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}

@@ -91,7 +91,9 @@ describe('search and submit', () => {
 
     await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina simone');
 
-    expect(await screen.findByText(/No audio clip/)).toBeTruthy();
+    expect(await screen.findByText(/Not found on YouTube Music, so these results are from Apple Music/)).toBeTruthy();
+    expect(screen.getByText('No audio clip')).toBeTruthy();
+    expect(screen.queryByText(/isn’t responding/)).toBeNull();
     expect(screen.queryByLabelText(/Play preview of Feeling Good/)).toBeNull();
   });
 
@@ -221,11 +223,12 @@ describe('empty and degraded states', () => {
     await waitFor(() => expect(screen.getByText(/Paste a link/)).toBeTruthy());
   });
 
-  it('footnotes a service that was down', async () => {
+  it('says Apple results are there because YouTube Music is down', async () => {
     await render(<SubmitTrack />);
-    searchBody({ ...searchResults, degraded: true });
+    searchBody({ results: [{ ...searchResults.results[0], service: 'apple_music', noAudio: true }], degraded: true });
     await fireEvent.changeText(screen.getByPlaceholderText('Song or link'), 'nina');
-    await waitFor(() => expect(screen.getByText('Some results may be missing.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/YouTube Music isn’t responding right now/)).toBeTruthy());
+    expect(screen.queryByText(/Not found on YouTube Music/)).toBeNull();
   });
 });
 
