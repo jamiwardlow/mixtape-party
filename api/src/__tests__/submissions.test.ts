@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
+import { resetBreaker } from '../adapters/fallbackSearch.js';
 import { FAKE_BANDCAMP_URL, SEARCH_UNAVAILABLE_QUERY } from '../adapters/fakeAdapter.js';
 import { startTestDb, type TestDb } from './testDb.js';
 import { buildApp as sharedBuildApp, closeSubmissionWindow } from './testHelpers.js';
@@ -12,6 +13,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterEach(async () => {
+  resetBreaker();
   await testDb.reset();
 });
 
