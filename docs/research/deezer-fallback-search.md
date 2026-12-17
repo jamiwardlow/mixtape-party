@@ -179,6 +179,12 @@ cover the Cloud Run question.
    everything below, and the existing preview path too. Ask specifically whether 30 s API previews
    may be the audio in a non-commercial guessing game, and whether track and album ids may be
    stored.
+
+   **Status 2026-12-17 (#265):** Deezer's developer site isn't accepting new apps ("We're not
+   accepting new application creation at this time"), so registration can't happen yet. This
+   blocks nothing technical: `/search`, `/track/{id}` and the ISRC lookup are public and need no
+   app id, which only matters for OAuth. The terms questions went to Deezer by message instead.
+   Check the developer site again later before trying to register.
 1. **Log Deezer failures and confirm Deezer is reachable from Cloud Run.** Log in
    `findDeezerPreview` instead of silently returning null. Check the production logs after a
    round. No behaviour change.
