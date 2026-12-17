@@ -161,6 +161,34 @@ describe('POST /rounds/:roundId/export', () => {
     expect(youtubeMusicExport.playlistExternalId).toBe('track-host');
   });
 
+  it('matches an exportable service with no playlist of its own into the playlists (#267)', async () => {
+    const { app, bandcampAdapter } = buildApp();
+    // Stands in for a service whose picks go into playlists but that has no playlist (and no match) itself.
+    Object.assign(bandcampAdapter, { exportable: true });
+    const host = await signUp(app, `host-${Date.now()}@example.com`);
+    const created = await request(app)
+      .post('/leagues')
+      .set('Authorization', `Bearer ${host.token}`)
+      .send({ name: 'Bandcamp League', seasonLength: 8, ...round1 });
+    const roundId = created.body.round.id as string;
+    const player = await signUp(app, `bandcamp-player-${Date.now()}@example.com`);
+    await request(app).post(`/leagues/invite/${created.body.inviteCode}/join`).set('Authorization', `Bearer ${player.token}`);
+    await request(app)
+      .post(`/rounds/${roundId}/submissions`)
+      .set('Authorization', `Bearer ${host.token}`)
+      .send({ externalId: 'track-host', title: 'A Fine Song', artist: 'Artist', service: 'youtube_music' });
+    await request(app)
+      .post(`/rounds/${roundId}/submissions`)
+      .set('Authorization', `Bearer ${player.token}`)
+      .send({ service: 'bandcamp', url: FAKE_BANDCAMP_URL });
+    await closeSubmissionWindow(roundId);
+    await closeGuessingWindow(roundId);
+
+    const res = await exportRound(app, roundId, host.token);
+    expect(res.body.services.map((s: { service: string }) => s.service)).toEqual(['youtube_music']);
+    expect(res.body.services[0].matchedCount).toBe(2);
+  });
+
   it('reports an unreachable service as failed', async () => {
     const { app, youtubeMusicAdapter } = buildApp();
     const { roundId, members } = await createLeagueWithPlayers(app, 4);

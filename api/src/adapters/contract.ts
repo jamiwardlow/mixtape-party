@@ -96,12 +96,12 @@ export function runMusicServiceAdapterContractTests(
       }
     });
 
-    it('an exportable service can link a playlist', () => {
+    it('a service that offers a playlist can match tracks and link it', () => {
       const adapter = makeAdapter();
       expect(typeof adapter.exportable).toBe('boolean');
-      if (adapter.exportable) {
+      if (adapter.playlistUrl) {
         expect(adapter.match).toBeDefined();
-        expect(adapter.playlistUrl?.('abc')).toMatch(/^https:\/\//);
+        expect(adapter.playlistUrl('abc')).toMatch(/^https:\/\//);
       }
     });
   });

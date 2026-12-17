@@ -20,11 +20,11 @@ export function serviceFor(deps: AdapterRegistry, service: ServiceName): MusicSe
 }
 
 export const playlistServices = (deps: AdapterRegistry): PlaylistService[] =>
-  musicServices(deps).filter((adapter): adapter is PlaylistService => adapter.exportable && Boolean(adapter.match && adapter.playlistUrl));
+  musicServices(deps).filter((adapter): adapter is PlaylistService => Boolean(adapter.exportable && adapter.match && adapter.playlistUrl));
 
-/** Names of the services whose submissions go into playlists, for a `service = ANY($n)` filter. */
+/** Names of the services whose submissions go into playlists (whether or not they have one of their own), for a `service = ANY($n)` filter. */
 export const exportableServiceNames = (deps: AdapterRegistry): ServiceName[] =>
-  playlistServices(deps).map((adapter) => adapter.service);
+  musicServices(deps).filter((adapter) => adapter.exportable).map((adapter) => adapter.service);
 
 /** A `submissions` row, or the part of one a query selected. */
 export interface StoredTrackRow {
