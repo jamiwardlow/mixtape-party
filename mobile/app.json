@@ -98,7 +98,7 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-audio",
+      ["expo-audio", { "enableBackgroundPlayback": false }],
       [
         "expo-image-picker",
         {
