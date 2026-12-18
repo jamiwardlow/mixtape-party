@@ -12,6 +12,10 @@ const MESSAGES: Record<string, string> = {
   cancelled: 'You didn’t give YouTube access, so nothing was saved.',
   capped: 'Too many playlists were saved to YouTube today. Try again tomorrow, or use the YouTube link above.',
   failed: 'Couldn’t save the playlist to YouTube. Try again.',
+  // Same reasons the link check refuses with (youtubeLink.ts); tapping save again goes through Google's consent.
+  noscope: 'Google didn’t give us YouTube access. Tap save and tick the YouTube box.',
+  nochannel: 'Your Google account has no YouTube channel, so there’s nowhere to save playlists. Create one on YouTube, then try again.',
+  refused: 'YouTube won’t let this account save playlists. Try a different Google account.',
 };
 
 /** The error to show for a `result` the API handed back, or null when it was a success or unknown. */
@@ -63,7 +67,7 @@ export function SaveToYouTube({ roundId, onShown, linkedOnly }: { roundId: strin
         return;
       }
       if (saved.status === 409) setState({ ...state, linked: false }); // Google dropped the grant: fall back to consent
-      setError(saved.status === 429 ? MESSAGES.capped : saved.status === 409 ? 'YouTube needs linking again. Tap save to reconnect.' : saved.error);
+      setError(saved.status === 429 ? MESSAGES.capped : saved.status === 409 ? (youtubeResultMessage(saved.error) ?? 'YouTube needs linking again. Tap save to reconnect.') : saved.error);
       return;
     }
     const native = Platform.OS !== 'web';

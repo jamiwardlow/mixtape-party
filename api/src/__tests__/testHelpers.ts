@@ -44,7 +44,7 @@ export function buildApp(
   const appleTokenExchange = new FakeAppleTokenExchange();
   // Off unless a test opts in with youtubeAllowedEmails (null = everyone).
   const youtubeCreated: { code?: string; refreshToken?: string; title: string; videoIds: string[] }[] = [];
-  const youtubeLink = { exchanged: [] as string[], revoked: [] as string[], revokeGrants: false };
+  const youtubeLink = { exchanged: [] as string[], revoked: [] as string[], revokeGrants: false, unusable: null as YoutubeLinkUnusable['reason'] | null };
   const youtubeExport =
     youtubeAllowedEmails === undefined
       ? undefined
@@ -54,6 +54,7 @@ export function buildApp(
           allowedEmails: youtubeAllowedEmails,
           createPlaylist: async (grant: YoutubeGrant, playlist: { title: string; videoIds: string[] }) => {
             if ('refreshToken' in grant && youtubeLink.revokeGrants) throw new YoutubeGrantRevoked();
+            if (youtubeLink.unusable) throw new YoutubeLinkUnusable(youtubeLink.unusable);
             youtubeCreated.push({ ...grant, ...playlist });
             return 'PLfake';
           },

@@ -73,7 +73,7 @@ async function savedToday(deps: YoutubeExportDeps): Promise<number> {
   return Number(rows[0].n);
 }
 
-type SaveResult = 'ok' | 'failed' | 'capped' | 'revoked';
+type SaveResult = 'ok' | 'failed' | 'capped' | 'revoked' | YoutubeLinkUnusable['reason'];
 
 /** Everything after consent, shared by the one-shot callback and the linked save: re-checks the gates, writes the playlist, remembers it. */
 async function savePlaylist(deps: YoutubeExportDeps, config: YoutubeExportConfig, accountId: string, roundId: string, grant: YoutubeGrant): Promise<SaveResult> {
@@ -98,6 +98,7 @@ async function savePlaylist(deps: YoutubeExportDeps, config: YoutubeExportConfig
     });
   } catch (err) {
     if (err instanceof YoutubeGrantRevoked) return 'revoked';
+    if (err instanceof YoutubeLinkUnusable) return err.reason;
     console.error('youtube playlist save failed', err);
     return 'failed';
   }
@@ -178,6 +179,10 @@ export function createYoutubeExportRouter(deps: YoutubeExportDeps): Router {
     if (result === 'revoked') {
       await deps.pool.query('DELETE FROM youtube_links WHERE account_id = $1', [accountId]);
       res.status(409).json({ error: 'link YouTube again' });
+    } else if (result === 'noscope' || result === 'nochannel' || result === 'refused') {
+      // Same verdict the link check gives (links made before it existed get here): drop it, and the error is the reason code.
+      await deps.pool.query('DELETE FROM youtube_links WHERE account_id = $1', [accountId]);
+      res.status(409).json({ error: result });
     } else if (result === 'capped') res.status(429).json({ error: 'too many playlists saved to YouTube today' });
     else if (result === 'failed') res.status(502).json({ error: 'could not save the playlist to YouTube' });
     else res.json({ ok: true });
@@ -325,7 +330,15 @@ export function createYoutubeGoogle(config: { clientId: string; clientSecret: st
       snippet: { title, description: 'Made with Mixtape Party' },
       status: { privacyStatus: 'private' },
     });
-    if (!created.ok) throw new Error(`playlists.insert returned ${created.status}: ${(await created.text().catch(() => '')).slice(0, 500)}`);
+    if (!created.ok) {
+      const text = (await created.text().catch(() => '')).slice(0, 500);
+      const reason = refusalReason(created.status, text);
+      if (reason) {
+        console.error('youtube playlists.insert refused', created.status, text);
+        throw new YoutubeLinkUnusable(reason);
+      }
+      throw new Error(`playlists.insert returned ${created.status}: ${text}`);
+    }
     const { id: playlistId } = (await created.json()) as { id?: string };
     if (!playlistId) throw new Error('playlists.insert returned no id');
 
@@ -379,15 +392,31 @@ async function checkChannel(accessToken: string): Promise<void> {
   const res = await fetch('https://www.googleapis.com/youtube/v3/channels?part=id&mine=true', {
     headers: { authorization: `Bearer ${accessToken}` },
   });
-  const body = (await res.json().catch(() => ({}))) as { items?: unknown[]; error?: { errors?: { reason?: string }[] } };
+  const text = await res.text().catch(() => '');
   if (res.ok) {
-    if (!body.items?.length) throw new YoutubeLinkUnusable('nochannel');
+    if (!(parse(text) as { items?: unknown[] }).items?.length) throw new YoutubeLinkUnusable('nochannel');
     return;
   }
-  const reason = body.error?.errors?.[0]?.reason;
   // Logged whole so unfamiliar refusals (Workspace with YouTube off, supervised accounts, ...) can be named later.
-  console.error('youtube channels.list refused at link', res.status, JSON.stringify(body).slice(0, 500));
-  if (reason === 'youtubeSignupRequired') throw new YoutubeLinkUnusable('nochannel');
-  if (res.status >= 500 || reason === 'quotaExceeded' || reason === 'rateLimitExceeded') return;
-  if (res.status === 401 || res.status === 403) throw new YoutubeLinkUnusable('refused');
+  console.error('youtube channels.list refused at link', res.status, text.slice(0, 500));
+  const reason = refusalReason(res.status, text);
+  if (reason) throw new YoutubeLinkUnusable(reason);
+}
+
+const parse = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {};
+  }
+};
+
+/** What a YouTube Data API refusal says about the account, shared by the link check and the save so
+ *  both tell the player the same thing; null when it's YouTube's problem (quota, outage) or unknown. */
+function refusalReason(status: number, text: string): YoutubeLinkUnusable['reason'] | null {
+  const reason = (parse(text) as { error?: { errors?: { reason?: string }[] } }).error?.errors?.[0]?.reason;
+  if (reason === 'youtubeSignupRequired') return 'nochannel';
+  if (reason === 'insufficientPermissions') return 'noscope';
+  if (status >= 500 || reason === 'quotaExceeded' || reason === 'rateLimitExceeded') return null;
+  return status === 401 || status === 403 ? 'refused' : null;
 }

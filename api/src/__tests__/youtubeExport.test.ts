@@ -172,6 +172,16 @@ describe('Linking YouTube (#232)', () => {
     expect((await request(app).get('/youtube/link').set(auth(token))).body.linked).toBe(false);
   });
 
+  it.each(['noscope', 'nochannel', 'refused'] as const)('drops a link YouTube refuses to save with (%s) and names why', async (reason) => {
+    const { app, roundId, token, youtubeLink } = await setup(null);
+    await link(app, token);
+    youtubeLink.unusable = reason;
+    const res = await request(app).post(`/rounds/${roundId}/youtube/save`).set(auth(token));
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe(reason);
+    expect((await request(app).get('/youtube/link').set(auth(token))).body.linked).toBe(false);
+  });
+
   it('refuses to save without a link', async () => {
     const { app, roundId, token } = await setup(null);
     expect((await request(app).post(`/rounds/${roundId}/youtube/save`).set(auth(token))).status).toBe(409);

@@ -45,3 +45,13 @@ it.each([
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await expect(google.exchangeCode('x')).resolves.toBe('rt');
 });
+
+it.each([
+  ['youtubeSignupRequired', 401, 'nochannel'],
+  ['insufficientPermissions', 403, 'noscope'],
+  ['forbidden', 403, 'refused'],
+])('names why playlists.insert refused with %s, as the link check would', async (r, status, expected) => {
+  stub(YT, { status, body: reason(r) });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await expect(google.createPlaylist({ refreshToken: 'rt' }, { title: 't', videoIds: ['v'] })).rejects.toEqual(unusable(expected));
+});
