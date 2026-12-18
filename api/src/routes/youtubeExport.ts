@@ -314,7 +314,7 @@ export function createYoutubeGoogle(config: { clientId: string; clientSecret: st
       snippet: { title, description: 'Made with Mixtape Party' },
       status: { privacyStatus: 'private' },
     });
-    if (!created.ok) throw new Error(`playlists.insert returned ${created.status}`);
+    if (!created.ok) throw new Error(`playlists.insert returned ${created.status}: ${(await created.text().catch(() => '')).slice(0, 500)}`);
     const { id: playlistId } = (await created.json()) as { id?: string };
     if (!playlistId) throw new Error('playlists.insert returned no id');
 
