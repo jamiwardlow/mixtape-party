@@ -3,7 +3,8 @@ import type { TrackRef } from './types.js';
 
 /**
  * A title reduced to what identifies the recording: featured artists and remaster tags go (the catalogs
- * disagree on where they sit), every other version tag (Live, Radio Edit, 2019 Mix, …) stays (#203).
+ * disagree on where they sit), every other version tag (Live, Radio Edit, 2019 Mix, …) stays (#203). A Live tag
+ * keeps only "Live": catalogs disagree on the venue ("Live at MSG 1973" vs "Live"), and duration tells live takes apart.
  */
 export function titleKey(title: string): string {
   return normalize(
@@ -13,7 +14,8 @@ export function titleKey(title: string): string {
       .replace(/\s+(?:feat\.|ft\.|featuring)\s.*$/i, '')
       // Only a tag that is nothing but a remaster: "(Live / Remastered 2011)" keeps its Live.
       .replace(/\s*[([]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:version|\d{4}))?\s*[)\]]/gi, '')
-      .replace(/\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:version|\d{4}))?\s*$/i, ''),
+      .replace(/\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:version|\d{4}))?\s*$/i, '')
+      .replace(/[([]\s*live\b[^)\]]*[)\]]/gi, '(Live)'),
   );
 }
 

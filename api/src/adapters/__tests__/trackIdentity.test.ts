@@ -13,6 +13,12 @@ describe('isSameRecording', () => {
     expect(isSameRecording(t('Hurt'), t('Hurt (2019 Mix)'))).toBe(false);
     expect(titleKey('Hurt (Live / Remastered 2011)')).toContain('live');
   });
+  it('ignores the venue in a Live tag, letting duration tell live takes apart', () => {
+    const msg = t('No Quarter (Live at MSG 1973) [Remaster]', 'Led Zeppelin', 639_000);
+    expect(isSameRecording(msg, t('No Quarter (Live)', 'Led Zeppelin', 638_320))).toBe(true);
+    expect(isSameRecording(msg, t('No Quarter (Live)', 'Led Zeppelin', 559_680))).toBe(false); // Celebration Day
+    expect(isSameRecording(msg, t('No Quarter', 'Led Zeppelin', 639_000))).toBe(false);
+  });
   it('accepts duration within 2 s, rejects beyond', () => {
     expect(isSameRecording(t('Hurt', 'Johnny Cash', 217_000), t('Hurt', 'Johnny Cash', 219_000))).toBe(true);
     expect(isSameRecording(t('Hurt', 'Johnny Cash', 217_000), t('Hurt', 'Johnny Cash', 219_001))).toBe(false);
