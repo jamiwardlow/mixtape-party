@@ -43,7 +43,9 @@ export function SaveToYouTube({ roundId, onShown, linkedOnly }: { roundId: strin
 
   // linkedOnly: an unlinked player gets nothing here, so the parent's generic playlist link stands in.
   const shown = !!state?.enabled && !(state.capped && !state.playlistId) && !(linkedOnly && !state.linked);
-  useEffect(() => onShown?.(shown), [shown, onShown]);
+  // After a failed save the parent's generic playlist link comes back (the button and error stay for a retry).
+  const replacesLink = shown && !error;
+  useEffect(() => onShown?.(replacesLink), [replacesLink, onShown]);
   if (!state || !shown) return null;
   // With onShown the parent has swapped its own link for these: plain buttons, no card.
   const variant = onShown ? undefined : 'secondary';

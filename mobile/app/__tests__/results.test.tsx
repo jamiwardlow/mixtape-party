@@ -129,6 +129,23 @@ describe('failed export', () => {
   });
 });
 
+describe('failed YouTube save', () => {
+  it('brings the generic playlist link back', async () => {
+    globalThis.fetch = jest.fn(async (url: string, init?: { method?: string }) => {
+      const u = String(url);
+      if (u.includes('/youtube/save')) return new Response(JSON.stringify({ error: 'could not save the playlist to YouTube' }), { status: 502 });
+      if (u.includes('/youtube')) return ok({ enabled: true, linked: true, playlistId: null, capped: false });
+      if (u.includes('/export')) return ok({ services: [{ service: 'youtube_music', status: 'ok', playlistUrl: 'https://youtube.com/watch_videos?video_ids=a' }] });
+      return ok(results);
+    }) as unknown as typeof fetch;
+    await render(<RoundResults />);
+
+    await fireEvent.press(await screen.findByText('Save to my YouTube'));
+    expect(await screen.findByText('Open playlist')).toBeTruthy();
+    expect(screen.getByText('Save to my YouTube')).toBeTruthy(); // still there to retry
+  });
+});
+
 describe('comment threads', () => {
   it('shows a guesser’s comment and posts a reply to it', async () => {
     const track = {
