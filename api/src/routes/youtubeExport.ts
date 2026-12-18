@@ -13,6 +13,14 @@ export type YoutubeGrant = { code: string } | { refreshToken: string };
 /** Google says the linked account's grant is gone (revoked, or unused for six months). */
 export class YoutubeGrantRevoked extends Error {}
 
+/** The link worked but can't save playlists: the YouTube box was unticked on Google's consent screen
+ *  (granular consent), the account has no YouTube channel, or YouTube refused it for another reason. */
+export class YoutubeLinkUnusable extends Error {
+  constructor(readonly reason: 'noscope' | 'nochannel' | 'refused') {
+    super(`youtube link unusable: ${reason}`);
+  }
+}
+
 /** Writes the round's tracks into the consenting Google account's YouTube library; returns the playlist id. */
 export type YoutubeCreatePlaylist = (grant: YoutubeGrant, playlist: { title: string; videoIds: string[] }) => Promise<string>;
 
@@ -24,7 +32,8 @@ export interface YoutubeExportConfig {
    *  scope only 100 accounts can ever grant it, so the caller decides when null is safe. */
   allowedEmails: string[] | null;
   createPlaylist: YoutubeCreatePlaylist;
-  /** Swaps the code from a link flow (asked for offline access) for the refresh token to keep. */
+  /** Swaps the code from a link flow (asked for offline access) for the refresh token to keep;
+   *  throws YoutubeLinkUnusable when that token could never save a playlist. */
   exchangeCode: (code: string) => Promise<string>;
   /** Tells Google to drop the grant; best effort. */
   revoke: (refreshToken: string) => Promise<void>;
@@ -263,6 +272,8 @@ export function createYoutubeExportRouter(deps: YoutubeExportDeps): Router {
         );
         return back('ok');
       } catch (err) {
+        // Nothing stored: the player sees why and can fix it (tick the box, make a channel) and link again.
+        if (err instanceof YoutubeLinkUnusable) return back(err.reason);
         console.error('youtube link failed', err);
         return back('failed');
       }
@@ -292,7 +303,7 @@ export function createYoutubeGoogle(config: { clientId: string; clientSecret: st
       if (error === 'invalid_grant' && params.grant_type === 'refresh_token') throw new YoutubeGrantRevoked();
       throw new Error(`google token endpoint returned ${res.status}`);
     }
-    return (await res.json()) as { access_token?: string; refresh_token?: string };
+    return (await res.json()) as { access_token?: string; refresh_token?: string; scope?: string };
   };
 
   const createPlaylist: YoutubeCreatePlaylist = async (grant, { title, videoIds }) => {
@@ -343,8 +354,11 @@ export function createYoutubeGoogle(config: { clientId: string; clientSecret: st
   return {
     createPlaylist,
     exchangeCode: async (code) => {
-      const { refresh_token } = await token({ code, redirect_uri: config.redirectUri, grant_type: 'authorization_code' });
+      const { refresh_token, access_token, scope } = await token({ code, redirect_uri: config.redirectUri, grant_type: 'authorization_code' });
       if (!refresh_token) throw new Error('google token response had no refresh_token');
+      // include_granted_scopes means Google returns a code even when only the sign-in scopes survived.
+      if (!scope?.split(' ').includes(YOUTUBE_SCOPE)) throw new YoutubeLinkUnusable('noscope');
+      if (access_token) await checkChannel(access_token);
       return refresh_token;
     },
     revoke: async (refreshToken) => {
@@ -355,4 +369,25 @@ export function createYoutubeGoogle(config: { clientId: string; clientSecret: st
       });
     },
   };
+}
+
+/**
+ * One quota unit to learn now what playlists.insert would say later. Blocks only on a definite
+ * answer about the account; YouTube being down or out of quota lets the link through.
+ */
+async function checkChannel(accessToken: string): Promise<void> {
+  const res = await fetch('https://www.googleapis.com/youtube/v3/channels?part=id&mine=true', {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  const body = (await res.json().catch(() => ({}))) as { items?: unknown[]; error?: { errors?: { reason?: string }[] } };
+  if (res.ok) {
+    if (!body.items?.length) throw new YoutubeLinkUnusable('nochannel');
+    return;
+  }
+  const reason = body.error?.errors?.[0]?.reason;
+  // Logged whole so unfamiliar refusals (Workspace with YouTube off, supervised accounts, ...) can be named later.
+  console.error('youtube channels.list refused at link', res.status, JSON.stringify(body).slice(0, 500));
+  if (reason === 'youtubeSignupRequired') throw new YoutubeLinkUnusable('nochannel');
+  if (res.status >= 500 || reason === 'quotaExceeded' || reason === 'rateLimitExceeded') return;
+  if (res.status === 401 || res.status === 403) throw new YoutubeLinkUnusable('refused');
 }

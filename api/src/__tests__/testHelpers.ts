@@ -6,7 +6,7 @@ import { AppleMusicAdapter } from '../adapters/appleMusicAdapter.js';
 import { FakeBandcampAdapter, FakeMusicServiceAdapter } from '../adapters/fakeAdapter.js';
 import { FakeEmailChannel, FakePushChannel } from '../notifications/fakeChannels.js';
 import type { GoogleProfile } from '../routes/googleAuth.js';
-import { YoutubeGrantRevoked, type YoutubeGrant } from '../routes/youtubeExport.js';
+import { YoutubeGrantRevoked, YoutubeLinkUnusable, type YoutubeGrant } from '../routes/youtubeExport.js';
 
 /** In-memory stand-in for Google's token endpoint: hand it a code, get back the profile it maps to. */
 export class FakeGoogleTokenExchange {
@@ -59,6 +59,8 @@ export function buildApp(
           },
           exchangeCode: async (code: string) => {
             youtubeLink.exchanged.push(code);
+            // A code named after a reason stands in for Google saying the link can't save playlists.
+            if (code === 'noscope' || code === 'nochannel' || code === 'refused') throw new YoutubeLinkUnusable(code);
             return `refresh-for-${code}`;
           },
           revoke: async (token: string) => {

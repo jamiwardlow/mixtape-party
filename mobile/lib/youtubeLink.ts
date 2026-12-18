@@ -10,6 +10,9 @@ export type YoutubeLinkStatus = { enabled: boolean; linked: boolean };
 const MESSAGES: Record<string, string> = {
   cancelled: 'You didn’t give YouTube access.',
   failed: 'Couldn’t link YouTube. Try again.',
+  noscope: 'Google didn’t give us YouTube access. Link again and tick the YouTube box.',
+  nochannel: 'Your Google account has no YouTube channel, so there’s nowhere to save playlists. Create one on YouTube, then link again.',
+  refused: 'YouTube won’t let this account save playlists. Try a different Google account.',
 };
 
 /** The error to show for a `result` the API handed back, or null for success or unknown. */

@@ -185,6 +185,14 @@ describe('Linking YouTube (#232)', () => {
     expect((await request(app).get('/youtube/link').set(auth(token))).body.linked).toBe(false);
   });
 
+  it.each(['noscope', 'nochannel', 'refused'])('reports a link that could never save (%s) and keeps nothing', async (reason) => {
+    const { app, token } = await setup(null);
+    const { cb } = await link(app, token, reason);
+    expect(cb.headers.location).toBe(`https://app.test/account?youtubeLink=${reason}`);
+    expect((await testDb.pool.query('SELECT 1 FROM youtube_links')).rowCount).toBe(0);
+    expect((await request(app).get('/youtube/link').set(auth(token))).body.linked).toBe(false);
+  });
+
   it('reports a cancelled link', async () => {
     const { app, token } = await setup(null);
     const start = await request(app).post('/youtube/link/start').set(auth(token)).send({});
