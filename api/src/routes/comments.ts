@@ -235,7 +235,8 @@ export function createCommentsRouter(deps: CommentsDeps): Router {
     }
   }
 
-  // Favorites are private to the player and follow the track reactions' rule: members only, once guessing is open.
+  // Favoriting follows the track reactions' rule: members only, once guessing is open. Favorites show on the
+  // player's profile (never with who submitted them).
   router.post('/submissions/:id/favorite', requireAuth(deps), async (req, res) => {
     const accountId = authed(req);
     const error = await targetGateError(deps.pool, accountId, 'submission', req.params.id);
@@ -254,6 +255,41 @@ export function createCommentsRouter(deps: CommentsDeps): Router {
       ]);
     }
     res.json({ favorited: !removed.rowCount });
+    if (removed.rowCount) return;
+
+    // Push only, like reactions. Always named: favorites are public on the favoriter's profile anyway.
+    try {
+      const owner = (
+        await deps.pool.query<{ recipient: string; round_id: string; league_id: string; text: string; name: string | null; guessing_open: boolean }>(
+          REACTION_OWNERS.submission_id,
+          [req.params.id, accountId],
+        )
+      ).rows[0];
+      if (!owner || owner.recipient === accountId || (await hasBlocked(deps.pool, owner.recipient, accountId))) return;
+      // Throttled per submitter per round, so toggling or a pile-on isn't a barrage.
+      const recent = await deps.pool.query(
+        `SELECT 1 FROM notifications WHERE account_id = $1 AND round_id = $2 AND type = 'track_favorite'
+         AND created_at > now() - make_interval(mins => $3)`,
+        [owner.recipient, owner.round_id, REACTION_PUSH_WINDOW_MINUTES],
+      );
+      if (recent.rowCount) return;
+      await notifyAccounts(
+        deps,
+        [owner.recipient],
+        'track_favorite',
+        {
+          title: `${owner.name ?? 'Someone'} favorited your track`,
+          body: owner.text,
+          data: owner.guessing_open
+            ? { roundId: owner.round_id, screen: 'guess' }
+            : { roundId: owner.round_id, screen: 'results', focus: req.params.id },
+        },
+        { roundId: owner.round_id, leagueId: owner.league_id },
+        { email: false },
+      );
+    } catch (err) {
+      console.error('favorite notification failed', err);
+    }
   });
 
   for (const [path, column] of [

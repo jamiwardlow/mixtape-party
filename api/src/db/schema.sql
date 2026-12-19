@@ -218,7 +218,7 @@ CREATE TABLE IF NOT EXISTS push_receipts (
 CREATE TABLE IF NOT EXISTS notifications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  type TEXT NOT NULL CHECK (type IN ('submission_reminder', 'guessing_reminder', 'submission_last_call', 'guessing_last_call', 'guessing_open', 'results_ready', 'season_concluded', 'comment_reply', 'comment_reaction')),
+  type TEXT NOT NULL CHECK (type IN ('submission_reminder', 'guessing_reminder', 'submission_last_call', 'guessing_last_call', 'guessing_open', 'results_ready', 'season_concluded', 'comment_reply', 'comment_reaction', 'track_favorite')),
   round_id UUID REFERENCES rounds(id) ON DELETE CASCADE,
   league_id UUID REFERENCES leagues(id) ON DELETE CASCADE,
   title TEXT NOT NULL,

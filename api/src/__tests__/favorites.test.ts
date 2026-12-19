@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { startTestDb, type TestDb } from './testDb.js';
 import { buildApp, closeGuessingWindow, closeSubmissionWindow, createLeagueWithPlayers, signUp } from './testHelpers.js';
@@ -18,7 +18,7 @@ afterAll(async () => {
 const auth = (m: { token: string }) => ({ Authorization: `Bearer ${m.token}` });
 
 async function setup() {
-  const { app, youtubeMusicAdapter } = buildApp(testDb.pool);
+  const { app, youtubeMusicAdapter, pushChannel, emailChannel } = buildApp(testDb.pool);
   const league = await createLeagueWithPlayers(app, 3);
   await closeSubmissionWindow(testDb.pool, league.roundId);
   const [a, b] = league.members;
@@ -29,11 +29,11 @@ async function setup() {
     (await request(app).get(`/rounds/${league.roundId}/results`).set(auth(m))).body.tracks.find(
       (t: { submissionId: string }) => t.submissionId === track.submissionId,
     ).favorited;
-  return { app, youtubeMusicAdapter, ...league, a, b, track, favorite, favoritedFor };
+  return { app, youtubeMusicAdapter, pushChannel, emailChannel, ...league, a, b, track, favorite, favoritedFor };
 }
 
 describe('favorites (#105)', () => {
-  it('toggles on and off once results are open, visible only to the favoriter', async () => {
+  it('toggles on and off once results are open; the results heart is per viewer', async () => {
     const { roundId, a, b, favorite, favoritedFor } = await setup();
     await closeGuessingWindow(testDb.pool, roundId);
     expect((await favorite(a)).body).toEqual({ favorited: true });
@@ -60,6 +60,35 @@ describe('favorites (#105)', () => {
     const outsider = await signUp(app, `outsider-${Date.now()}@example.com`);
     expect((await favorite(outsider)).status).toBe(403);
     expect((await favorite(a, '00000000-0000-0000-0000-000000000000')).status).toBe(404);
+  });
+
+  it('names the favoriter while guessing is open too, and links to the guess screen', async () => {
+    const { roundId, a, b, favorite, pushChannel } = await setup();
+    await testDb.pool.query("UPDATE accounts SET display_name = 'Ava' WHERE id = $1", [a.accountId]);
+    await testDb.pool.query("INSERT INTO push_tokens (account_id, platform, token) VALUES ($1, 'expo', 'tok-b')", [b.accountId]);
+    await favorite(a);
+    await vi.waitFor(() => expect(pushChannel.sent).toHaveLength(1));
+    expect(pushChannel.sent[0].payload).toMatchObject({ title: 'Ava favorited your track', data: { roundId, screen: 'guess' } });
+  });
+
+  it('names the favoriter once results are out, never emails, and stays quiet on removals, self-favorites and repeats', async () => {
+    const { roundId, a, b, favorite, pushChannel, emailChannel } = await setup();
+    await testDb.pool.query("UPDATE accounts SET display_name = 'Ava' WHERE id = $1", [a.accountId]);
+    await testDb.pool.query("INSERT INTO push_tokens (account_id, platform, token) VALUES ($1, 'expo', 'tok-b')", [b.accountId]);
+    await closeGuessingWindow(testDb.pool, roundId);
+    const inbox = async () =>
+      (await testDb.pool.query("SELECT title FROM notifications WHERE account_id = $1 AND type = 'track_favorite'", [b.accountId])).rows;
+
+    await favorite(b); // your own track: nobody to tell
+    await favorite(a);
+    await vi.waitFor(async () => expect(await inbox()).toEqual([{ title: 'Ava favorited your track' }]));
+    await vi.waitFor(() => expect(pushChannel.sent).toHaveLength(1));
+    expect(pushChannel.sent[0].payload.data).toMatchObject({ roundId, screen: 'results' });
+    await favorite(a); // taking it back: silent
+    await favorite(a); // inside the throttle window: silent
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await inbox()).toHaveLength(1);
+    expect(emailChannel.sent).toHaveLength(0);
   });
 });
 
@@ -168,7 +197,7 @@ describe('POST /favorites/export (#109)', () => {
   });
 
   it('reports an adapter failure as failed rather than a 500', async () => {
-    const { app, youtubeMusicAdapter } = buildApp(testDb.pool);
+    const { app, youtubeMusicAdapter, pushChannel, emailChannel } = buildApp(testDb.pool);
     const league = await createLeagueWithPlayers(app, 3);
     await closeSubmissionWindow(testDb.pool, league.roundId);
     await closeGuessingWindow(testDb.pool, league.roundId);
