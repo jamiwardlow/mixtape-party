@@ -15,17 +15,6 @@ export interface Reaction {
   reactors?: Player[];
 }
 
-/** "Zachy and 1 other reacted 🔥": who else reacted, apart from the comment section. Null when nobody else did. */
-export function ReactionSummary({ reactions }: { reactions: Reaction[] }) {
-  const people = new Map<string, Player>();
-  for (const r of reactions) for (const p of r.reactors ?? []) people.set(p.accountId, p);
-  if (people.size === 0) return null;
-  const [first, ...rest] = [...people.values()];
-  const who = rest.length ? `${nameOf(first)} and ${rest.length} other${rest.length > 1 ? 's' : ''}` : nameOf(first);
-  const emoji = reactions.filter((r) => r.reactors?.length).map((r) => r.emoji).join(' ');
-  return <Label>{who} reacted {emoji}</Label>;
-}
-
 const TRAY_EMOJI = ['❤️', '😂', '🔥', '👏', '🔊', '😭', '🤘', '💀', '🎧', '🙌', '🥹', '🎉'];
 
 /**
@@ -37,6 +26,10 @@ export function Reactions({ reactions, onToggle }: { reactions: Reaction[]; onTo
   const t = useTheme();
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  // Long-press a chip to see who used that emoji (Discord-style).
+  const [shown, setShown] = useState<string | null>(null);
+  const who = reactions.find((r) => r.emoji === shown);
+  const names = who ? [...(who.mine ? ['You'] : []), ...(who.reactors ?? []).map(nameOf)] : [];
   function pick(emoji: string) {
     onToggle(emoji);
     setOpen(false);
@@ -45,7 +38,14 @@ export function Reactions({ reactions, onToggle }: { reactions: Reaction[]; onTo
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
         {reactions.map((r) => (
-          <Chip key={r.emoji} label={`${r.emoji} ${r.count}${r.mine ? ' ✓' : ''}`} selected={r.mine} onPress={() => onToggle(r.emoji)} />
+          <Chip
+            key={r.emoji}
+            label={`${r.emoji} ${r.count}${r.mine ? ' ✓' : ''}`}
+            selected={r.mine}
+            onPress={() => onToggle(r.emoji)}
+            onLongPress={() => setShown(r.emoji)}
+            accessibilityHint="Long press to see who reacted"
+          />
         ))}
         <Pressable
           accessibilityRole="button"
@@ -95,6 +95,24 @@ export function Reactions({ reactions, onToggle }: { reactions: Reaction[]; onTo
             styles={{ container: { flex: 1, width: '100%', backgroundColor: t.shell, shadowOpacity: 0 } }}
           />
         </View>
+      </Modal>
+      <Modal visible={!!who} transparent animationType="fade" onRequestClose={() => setShown(null)}>
+        <Pressable
+          accessibilityLabel="Close"
+          style={{ flex: 1, backgroundColor: 'rgba(26,16,51,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 }}
+          onPress={() => setShown(null)}
+        >
+          <View style={{ minWidth: 220, maxWidth: 360, backgroundColor: t.shell, borderColor: t.ink, borderWidth: t.border, borderRadius: 20, padding: 16, gap: 8 }}>
+            <Text style={{ fontSize: 28 }}>{who?.emoji}</Text>
+            {names.length ? (
+              names.map((n, i) => (
+                <Text key={i} style={{ color: t.ink, fontFamily: t.font.body, fontSize: 15 }}>{n}</Text>
+              ))
+            ) : (
+              <Label>{who?.count} {who?.count === 1 ? 'person' : 'people'}</Label>
+            )}
+          </View>
+        </Pressable>
       </Modal>
     </View>
   );

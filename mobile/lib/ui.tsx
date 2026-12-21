@@ -384,6 +384,8 @@ export function Chip({
   label,
   selected,
   onPress,
+  onLongPress,
+  accessibilityHint,
   avatar,
   testID,
   disabled,
@@ -392,6 +394,8 @@ export function Chip({
   label: string;
   selected?: boolean;
   onPress?: () => void;
+  onLongPress?: () => void;
+  accessibilityHint?: string;
   avatar?: string;
   testID?: string;
   disabled?: boolean;
@@ -405,8 +409,10 @@ export function Chip({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!selected, disabled: !!disabled || !!taken }}
+      accessibilityHint={accessibilityHint}
       disabled={disabled || taken}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ focused, hovered }: WebState) => [
         styles.pill,
         {
