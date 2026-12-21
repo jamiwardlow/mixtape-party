@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import Player from '../player/[id]';
 
 const mockPush = jest.fn();
 let mockMe = 'me-id';
+let mockParams: Record<string, string> = { id: 'p1' };
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: (...a: unknown[]) => mockPush(...a) },
-  useLocalSearchParams: () => ({ id: 'p1' }),
+  useLocalSearchParams: () => mockParams,
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 jest.mock('../../lib/session', () => ({ useSession: () => ({ token: 'tok', profile: { id: mockMe } }) }));
@@ -28,6 +30,7 @@ const stub = (status: number, json: unknown = body) => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockMe = 'me-id';
+  mockParams = { id: 'p1' };
 });
 
 it('renders every section read-only for another player', async () => {
@@ -82,4 +85,28 @@ it('offers Report and Block on another player, not on your own profile', async (
   mockMe = 'p1';
   await render(<Player />);
   await waitFor(() => expect(screen.getByText('Edit on My Account')).toBeTruthy());
+});
+
+// #272: the host chooses between a plain removal (they may rejoin) and one that also blocks the invite link.
+it.each([
+  ['Remove from season', '/leagues/l1/members/p1'],
+  ['Remove and block', '/leagues/l1/members/p1?block=true'],
+])('%s asks first, then removes the player', async (button, path) => {
+  mockParams = { id: 'p1', removeFrom: 'l1' };
+  stub(200);
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.[1].onPress?.());
+  await render(<Player />);
+  fireEvent.press(await screen.findByText(button));
+  expect(Alert.alert).toHaveBeenCalled();
+  await waitFor(() =>
+    expect((fetch as jest.Mock).mock.calls.some(([url, init]) => String(url).endsWith(path) && init?.method === 'DELETE')).toBe(true),
+  );
+});
+
+it('offers no remove buttons outside a season the viewer hosts', async () => {
+  stub(200);
+  await render(<Player />);
+  await screen.findByText('Report');
+  expect(screen.queryByText('Remove from season')).toBeNull();
+  expect(screen.queryByText('Remove and block')).toBeNull();
 });

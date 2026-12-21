@@ -49,11 +49,17 @@ export default function Player() {
   const error =
     status === null ? null : status === 0 ? "Couldn't reach the server. Try again." : status === 404 ? "Couldn't find that player." : "Couldn't load this profile.";
 
-  function confirmRemove(name: string) {
+  // #272: a plain removal keeps past rounds and lets them rejoin; blocking also bars the invite link.
+  function confirmRemove(name: string, block: boolean) {
     const remove = async () => {
-      if ((await api(`/leagues/${removeFrom}/members/${id}`, { method: 'DELETE' })).ok) router.back();
+      if ((await api(`/leagues/${removeFrom}/members/${id}${block ? '?block=true' : ''}`, { method: 'DELETE' })).ok) router.back();
     };
-    confirmDestructive(`Remove ${name}?`, `${name}'s track and guesses in this season will be deleted.`, 'Remove', remove);
+    const keeps = 'Their tracks and guesses from finished rounds stay; any in the current round are removed.';
+    if (block) {
+      confirmDestructive(`Remove and block ${name}?`, `${keeps} The invite link won't let them back in until you unblock them on the season page.`, 'Remove and block', remove);
+    } else {
+      confirmDestructive(`Remove ${name}?`, `${keeps} They can rejoin with the invite link and pick up where they left off.`, 'Remove', remove);
+    }
   }
 
   return (
@@ -72,7 +78,10 @@ export default function Player() {
                 <ReportBlock author={player} onBlocked={() => router.back()} />
               )}
               {removeFrom && me?.id !== player.accountId && (
-                <TapeButton title="Remove from season" variant="danger" onPress={() => confirmRemove(nameOf(player))} />
+                <>
+                  <TapeButton title="Remove from season" variant="danger" onPress={() => confirmRemove(nameOf(player), false)} />
+                  <TapeButton title="Remove and block" variant="danger" onPress={() => confirmRemove(nameOf(player), true)} />
+                </>
               )}
             </JCard>
             <JCard>

@@ -36,6 +36,8 @@ interface Overview extends SeasonResult {
   };
   host: Player;
   members: Array<Player & { joinedAt: string }>;
+  /** Host only (#272): players the invite link refuses. */
+  blocked?: Player[];
   scoredRoundCount: number;
   rounds: OverviewRound[];
 }
@@ -239,6 +241,25 @@ export default function LeagueOverview() {
           />
         )}
 
+        {overview.blocked && overview.blocked.length > 0 && (
+          <JCard>
+            <HandText>Blocked</HandText>
+            <BodyText>The invite link won't let these players back in.</BodyText>
+            {overview.blocked.map((player) => (
+              <View key={player.accountId} style={styles.row}>
+                <BodyText>{nameOf(player)}</BodyText>
+                <TapeButton
+                  title="Unblock"
+                  variant="secondary"
+                  onPress={async () => {
+                    if ((await api(`/leagues/${league.id}/blocked/${player.accountId}`, { method: 'DELETE' })).ok) reload();
+                  }}
+                />
+              </View>
+            ))}
+          </JCard>
+        )}
+
         {league.isHost ? (
           <ExitLeague
             verb="Delete"
@@ -252,7 +273,7 @@ export default function LeagueOverview() {
           <ExitLeague
             verb="Leave"
             name={league.name}
-            body="Your tracks and guesses in this season will be deleted. You can rejoin with the invite link."
+            body="Your tracks and guesses from finished rounds stay; any in the current round are removed. You can rejoin with the invite link and pick up where you left off."
             onConfirm={async () => {
               if ((await api(`/leagues/${league.id}/members/${profile.id}`, { method: 'DELETE' })).ok) router.replace('/home');
             }}

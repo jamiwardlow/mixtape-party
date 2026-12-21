@@ -1408,7 +1408,7 @@ describe('DELETE /leagues/:leagueId', () => {
     expect(again.status).toBe(404);
   });
 
-  it('lets the host remove a player (and their track), and refuses anyone else or the host', async () => {
+  it('lets the host remove a player, who may rejoin, and refuses anyone else or the host', async () => {
     const { app } = buildApp();
     const { host, leagueId, inviteCode } = await createSeason(app, 'remove-host@example.com');
     const player = await signUp(app, 'remove-member@example.com');
@@ -1427,7 +1427,74 @@ describe('DELETE /leagues/:leagueId', () => {
     const overview = await request(app).get(`/leagues/${leagueId}/overview`).set(auth(host.token));
     expect(overview.body.members.map((m: { accountId: string }) => m.accountId)).not.toContain(player.accountId);
     expect((await request(app).get(`/leagues/${leagueId}/overview`).set(auth(player.token))).status).toBe(403);
-    expect((await request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth(player.token))).status).toBe(403);
+    expect((await request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth(player.token))).status).toBe(200);
+  });
+
+  // #272: a plain removal keeps scored rounds intact; only the round still in play loses their track.
+  it('keeps a removed player\'s past tracks and guesses, and gives them back on rejoin', async () => {
+    const { app } = buildApp();
+    const { host, leagueId, inviteCode, rounds } = await createSeason(app, 'keep-host@example.com');
+    const player = await signUp(app, 'keep-member@example.com');
+    const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
+    await request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth(player.token));
+    const submit = async (roundId: string, accountId: string) =>
+      (
+        await testDb.pool.query<{ id: string }>(
+          `INSERT INTO submissions (round_id, account_id, service, external_id, title, artist)
+           VALUES ($1, $2, 'bandcamp', gen_random_uuid()::text, 't', 'a') RETURNING id`,
+          [roundId, accountId],
+        )
+      ).rows[0].id;
+    const hostTrack = await submit(rounds[0].id, host.accountId);
+    await submit(rounds[0].id, player.accountId);
+    await testDb.pool.query('INSERT INTO guesses (submission_id, guesser_account_id, guessed_account_id) VALUES ($1, $2, $3)', [
+      hostTrack,
+      player.accountId,
+      host.accountId,
+    ]);
+    await closeGuessingWindow(rounds[0].id);
+    await submit(rounds[1].id, player.accountId);
+
+    expect((await request(app).delete(`/leagues/${leagueId}/members/${player.accountId}`).set(auth(host.token))).status).toBe(204);
+
+    const theirs = async () =>
+      (
+        await testDb.pool.query<{ round_id: string }>('SELECT round_id FROM submissions WHERE account_id = $1', [player.accountId])
+      ).rows.map((r) => r.round_id);
+    expect(await theirs()).toEqual([rounds[0].id]);
+    const overview = await request(app).get(`/leagues/${leagueId}/overview`).set(auth(host.token));
+    const current = overview.body.rounds.find((r: { isCurrent: boolean }) => r.isCurrent);
+    expect(current.submittedCount).toBe(0);
+    expect(overview.body.members.map((m: { accountId: string }) => m.accountId)).not.toContain(player.accountId);
+
+    expect((await request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth(player.token))).status).toBe(200);
+    expect(await theirs()).toEqual([rounds[0].id]);
+    const guesses = await testDb.pool.query('SELECT 1 FROM guesses WHERE guesser_account_id = $1', [player.accountId]);
+    expect(guesses.rowCount).toBe(1);
+  });
+
+  it('lets the host remove and block a player, list them as blocked, and unblock them', async () => {
+    const { app } = buildApp();
+    const { host, leagueId, inviteCode } = await createSeason(app, 'block-host@example.com');
+    const player = await signUp(app, 'block-member@example.com');
+    const other = await signUp(app, 'block-other@example.com');
+    const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
+    for (const p of [player, other]) await request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth(p.token));
+    const join = () => request(app).post(`/leagues/invite/${inviteCode}/join`).set(auth(player.token));
+    const blocked = async (token: string) =>
+      (await request(app).get(`/leagues/${leagueId}/overview`).set(auth(token))).body.blocked as { accountId: string }[] | undefined;
+
+    expect((await request(app).delete(`/leagues/${leagueId}/members/${player.accountId}?block=true`).set(auth(host.token))).status).toBe(204);
+    expect((await join()).status).toBe(403);
+    expect((await blocked(host.token))?.map((p) => p.accountId)).toEqual([player.accountId]);
+    expect(await blocked(other.token)).toBeUndefined();
+
+    const unblock = (token: string) => request(app).delete(`/leagues/${leagueId}/blocked/${player.accountId}`).set(auth(token));
+    expect((await unblock(other.token)).status).toBe(403);
+    expect((await unblock(host.token)).status).toBe(204);
+    expect((await unblock(host.token)).status).toBe(404);
+    expect(await blocked(host.token)).toEqual([]);
+    expect((await join()).status).toBe(200);
   });
 
   it('lets a player leave a season and rejoin later', async () => {

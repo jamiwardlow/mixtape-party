@@ -310,3 +310,22 @@ it('keeps Report and Block off the roster', async () => {
   await show(inRound(submissionRound));
   expect(screen.queryByText('Report')).toBeNull();
 });
+
+// #272: the host sees who the invite link refuses, and can let them back in.
+it('lists blocked players for the host, with an Unblock button', async () => {
+  const zed = { accountId: 'zed', displayName: 'Zed' };
+  await show(inRound(submissionRound, { league: { ...body().league, isHost: true }, blocked: [zed] }));
+  expect(screen.getByText('Blocked')).toBeTruthy();
+  expect(screen.getByText('Zed')).toBeTruthy();
+  fireEvent.press(screen.getByText('Unblock'));
+  await waitFor(() =>
+    expect(
+      (fetch as jest.Mock).mock.calls.some(([url, init]) => String(url).endsWith('/leagues/league-1/blocked/zed') && init?.method === 'DELETE'),
+    ).toBe(true),
+  );
+});
+
+it('shows no Blocked list when nobody is blocked', async () => {
+  await show(inRound(submissionRound, { league: { ...body().league, isHost: true }, blocked: [] }));
+  expect(screen.queryByText('Blocked')).toBeNull();
+});

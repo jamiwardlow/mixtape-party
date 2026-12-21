@@ -472,6 +472,17 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
 
     const concluded = isSeasonConcluded(league.seasonLength, current, now);
     const { scores, winners } = scoreboard([...players.values()], correctGuesses);
+    const isHost = league.hostAccountId === accountId;
+    // Host only (#272): who the invite code refuses, so the host can let them back in.
+    const blocked = isHost
+      ? (
+          await deps.pool.query<Player>(
+            `SELECT a.id AS "accountId", a.display_name AS "displayName" FROM league_removed lr
+             JOIN accounts a ON a.id = lr.account_id WHERE lr.league_id = $1 ORDER BY a.display_name, a.id`,
+            [leagueId],
+          )
+        ).rows
+      : undefined;
 
     res.json({
       league: {
@@ -479,9 +490,10 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
         name: league.name,
         seasonLength: league.seasonLength,
         inviteCode: league.inviteCode,
-        isHost: league.hostAccountId === accountId,
+        isHost,
         concluded,
       },
+      blocked,
       host: players.get(league.hostAccountId) ?? { accountId: league.hostAccountId, displayName: null },
       members: roster,
       standings: scores,
@@ -664,9 +676,10 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     res.status(204).end();
   });
 
-  // Host removes a player, or a player leaves. Their tracks and guesses go with them: leaving a ghost
-  // submission in the current round would keep counting toward "N of M submitted" and still be
-  // guessable. Only a host removal bans the invite code; a player who left may rejoin.
+  // Host removes a player, or a player leaves (#272). Scored rounds keep their tracks and guesses, so a
+  // rejoin picks up where they left off; rounds still in play lose them, or a ghost submission would
+  // keep counting toward "N of M submitted" and stay guessable. `?block=true` (host only) also bars
+  // the invite code until the host unblocks them.
   router.delete('/leagues/:leagueId/members/:accountId', requireAuth(deps), async (req, res) => {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const { leagueId, accountId: targetId } = req.params;
@@ -687,17 +700,15 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     const client = await deps.pool.connect();
     try {
       await client.query('BEGIN');
+      const inPlay = `SELECT r.id FROM rounds r WHERE r.league_id = $1 AND ${roundSql('r').unscored}`;
       await client.query(
         `DELETE FROM guesses WHERE guesser_account_id = $2
-           AND submission_id IN (SELECT s.id FROM submissions s JOIN rounds r ON r.id = s.round_id WHERE r.league_id = $1)`,
+           AND submission_id IN (SELECT id FROM submissions WHERE round_id IN (${inPlay}))`,
         [leagueId, targetId],
       );
-      await client.query(
-        `DELETE FROM submissions WHERE account_id = $2 AND round_id IN (SELECT id FROM rounds WHERE league_id = $1)`,
-        [leagueId, targetId],
-      );
+      await client.query(`DELETE FROM submissions WHERE account_id = $2 AND round_id IN (${inPlay})`, [leagueId, targetId]);
       const removed = await client.query('DELETE FROM league_members WHERE league_id = $1 AND account_id = $2', [leagueId, targetId]);
-      if (removed.rowCount && !leaving) {
+      if (removed.rowCount && !leaving && req.query.block === 'true') {
         await client.query('INSERT INTO league_removed (league_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [leagueId, targetId]);
       }
       await client.query('COMMIT');
@@ -712,6 +723,22 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
     } finally {
       client.release();
     }
+  });
+
+  // The host lets a blocked player back in through the invite code (#272).
+  router.delete('/leagues/:leagueId/blocked/:accountId', requireAuth(deps), async (req, res) => {
+    const accountId = (req as unknown as AuthedRequest).accountId;
+    const league = await loadLeague(deps.pool, req.params.leagueId);
+    if (!league || league.hostAccountId !== accountId) {
+      res.status(league ? 403 : 404).json({ error: league ? 'only the season host can unblock players' : 'season not found' });
+      return;
+    }
+    const removed = await deps.pool.query('DELETE FROM league_removed WHERE league_id = $1 AND account_id = $2', [req.params.leagueId, req.params.accountId]);
+    if (removed.rowCount === 0) {
+      res.status(404).json({ error: 'that player is not blocked' });
+      return;
+    }
+    res.status(204).end();
   });
 
   return router;
