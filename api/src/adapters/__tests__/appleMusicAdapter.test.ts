@@ -48,6 +48,14 @@ describe('AppleMusicAdapter', () => {
     expect((await new AppleMusicAdapter(config, transport).match(ref))?.externalId).toBe('83161001');
   });
 
+  it('match searches without a remaster tag Apple does not carry', async () => {
+    const transport: AppleTransport = async (path) => ({
+      results: /Remaster/i.test(decodeURIComponent(path)) ? {} : { songs: { data: [song('9', '10:15 Saturday Night', 'The Cure', 222_093)] } },
+    });
+    const ref = { title: '10:15 Saturday Night (2005 Remaster)', artist: 'The Cure', durationMs: 222_000 };
+    expect((await new AppleMusicAdapter(config, transport).match(ref))?.externalId).toBe('9');
+  });
+
   it('match accepts only the same recording', async () => {
     const adapter = new AppleMusicAdapter(config, respond(song('1', 'Dreams (Live)', 'Fleetwood Mac', 300_000), song('2', 'Dreams', 'Fleetwood Mac')));
     const ref = { title: 'Dreams', artist: 'Fleetwood Mac', durationMs: 200_500 };

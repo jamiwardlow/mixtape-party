@@ -7,7 +7,12 @@ import type { TrackRef } from './types.js';
  * keeps only "Live": catalogs disagree on the venue ("Live at MSG 1973" vs "Live"), and duration tells live takes apart.
  */
 export function titleKey(title: string): string {
-  return normalize(
+  return normalize(searchTitle(title).replace(/[([]\s*live\b[^)\]]*[)\]]/gi, '(Live)'));
+}
+
+/** A title without the feat./remaster tags {@link titleKey} ignores: Apple finds nothing for "X (2005 Remaster)" when its own title is "X". */
+export function searchTitle(title: string): string {
+  return (
     title
       .replace(/\s*[([]\s*(?:feat\.?|ft\.|featuring|with)\s[^)\]]*[)\]]/gi, '')
       .replace(/\s+-\s*(?:feat\.?|ft\.|featuring)\s[^)\]]*/gi, '')
@@ -15,7 +20,7 @@ export function titleKey(title: string): string {
       // Only a tag that is nothing but a remaster: "(Live / Remastered 2011)" keeps its Live.
       .replace(/\s*[([]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:version|\d{4}))?\s*[)\]]/gi, '')
       .replace(/\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:version|\d{4}))?\s*$/i, '')
-      .replace(/[([]\s*live\b[^)\]]*[)\]]/gi, '(Live)'),
+      .trim()
   );
 }
 

@@ -1,5 +1,5 @@
 import { createPrivateKey, sign } from 'node:crypto';
-import { isSameRecording, parseDurationMs } from './trackIdentity.js';
+import { isSameRecording, parseDurationMs, searchTitle } from './trackIdentity.js';
 import {
   ServiceUnavailableError,
   type MusicServiceAdapter,
@@ -124,10 +124,12 @@ export class AppleMusicAdapter implements MusicServiceAdapter {
   /**
    * The first search hit that is verifiably the same recording, else null. Text search: YTM and Bandcamp carry no ISRC.
    * Apple returns nothing for a long "title artist" query ("… Jan DeGaetani w/ The Contemporary Chamber Ensemble"), so retry on the title alone.
+   * Both search without remaster/feat. tags: "10:15 Saturday Night (2005 Remaster)" finds nothing, Apple's title has no tag.
    */
   async match(track: TrackRef | TrackResult): Promise<TrackResult | null> {
     const sameId = (hit: TrackResult) => 'externalId' in track && track.service === this.service && hit.externalId === track.externalId;
-    for (const query of [`${track.title} ${track.artist}`, track.title]) {
+    const title = searchTitle(track.title);
+    for (const query of [`${title} ${track.artist}`, title]) {
       const found = (await this.search(query)).find((hit) => sameId(hit) || isSameRecording(track, hit));
       if (found) return found;
     }
