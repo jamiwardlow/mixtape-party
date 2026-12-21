@@ -286,7 +286,9 @@ export default function LeagueOverview() {
 
 const styles = StyleSheet.create({
   cols: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  col: { flexGrow: 1, flexBasis: 320, gap: 12 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  // flexShrink: on a 320pt screen (iPhone mini, Display Zoom) the basis is wider than the screen.
+  col: { flexGrow: 1, flexShrink: 1, flexBasis: 320, gap: 12 },
+  // flexWrap: a long name drops the marks to the next line instead of pushing them off a narrow screen.
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
 });
