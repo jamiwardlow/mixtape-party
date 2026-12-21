@@ -43,7 +43,7 @@ describe('track row', () => {
     const track = {
       submissionId: 's1', service: 'youtube_music', title: 'T', artist: 'A', thumbnailUrl: 'https://img/x.jpg',
       playback: { deepLink: 'ytmusic://x', webUrl: 'https://music.youtube.com/watch?v=x' },
-      comment: null, submitter: { accountId: 'u1', displayName: 'Sam' }, correctGuessers: [], reactions: [], yourGuess: null, comments: [],
+      comment: null, submitter: { accountId: 'u1', displayName: 'Sam' }, guesses: [], reactions: [], yourGuess: null, comments: [],
     };
     globalThis.fetch = jest.fn(async (url: string) =>
       String(url).includes('/export') ? ok({ services: [] }) : String(url).includes('/preview') ? ok({ url: null }) : ok({ ...results, tracks: [track] }),
@@ -65,7 +65,7 @@ describe('track row without art', () => {
   it('still has a play button (Bandcamp has no thumbnail)', async () => {
     const track = {
       submissionId: 's2', service: 'bandcamp', title: 'B', artist: 'A', thumbnailUrl: null, playback: { deepLink: 'x://b' },
-      comment: null, submitter: { accountId: 'u1', displayName: 'Sam' }, correctGuessers: [], reactions: [], yourGuess: null, comments: [],
+      comment: null, submitter: { accountId: 'u1', displayName: 'Sam' }, guesses: [], reactions: [], yourGuess: null, comments: [],
     };
     globalThis.fetch = jest.fn(async (url: string) =>
       String(url).includes('/export') ? ok({ services: [] }) : String(url).includes('/preview') ? ok({ url: null }) : ok({ ...results, tracks: [track] }),
@@ -73,6 +73,34 @@ describe('track row without art', () => {
     await render(<RoundResults />);
     await fireEvent.press(await screen.findByLabelText('Play preview of B'));
     await waitFor(() => expect(mockOpenURL).toHaveBeenCalledWith('x://b'));
+  });
+});
+
+describe('guess chips', () => {
+  function renderTrack(guesses: unknown[]) {
+    const track = {
+      submissionId: 's3', service: 'bandcamp', title: 'G', artist: 'A', thumbnailUrl: null, playback: { deepLink: 'x://g' },
+      comment: null, submitter: { accountId: 'u1', displayName: 'Max' }, guesses, reactions: [], yourGuess: null, comments: [],
+    };
+    globalThis.fetch = jest.fn(async (url: string) =>
+      String(url).includes('/export') ? ok({ services: [] }) : ok({ ...results, tracks: [track] }),
+    ) as unknown as typeof fetch;
+    return render(<RoundResults />);
+  }
+
+  it('shows a right guess and a wrong guess with who was named', async () => {
+    await renderTrack([
+      { guesser: { accountId: 'u2', displayName: 'Sam' }, guessed: { accountId: 'u1', displayName: 'Max' }, correct: true },
+      { guesser: { accountId: 'u3', displayName: 'Jo' }, guessed: { accountId: 'u4', displayName: 'Ana' }, correct: false },
+    ]);
+    expect(await screen.findByLabelText('Sam guessed right')).toBeTruthy();
+    expect(screen.getByLabelText('Jo guessed Ana')).toBeTruthy();
+    expect(screen.getByText('✗ said Ana')).toBeTruthy();
+  });
+
+  it('says Nobody when no one guessed', async () => {
+    await renderTrack([]);
+    expect(await screen.findByText('Nobody')).toBeTruthy();
   });
 });
 
@@ -156,7 +184,7 @@ describe('comment threads', () => {
       playback: { deepLink: 'x://t' },
       comment: null,
       submitter: { accountId: 'u1', displayName: 'Sam' },
-      correctGuessers: [],
+      guesses: [],
       reactions: [],
       yourGuess: null,
       comments: [
@@ -201,7 +229,7 @@ describe('comment threads', () => {
   it('keeps your own comment above the fold and out of the comment count', async () => {
     const track = {
       submissionId: 's1', service: 'youtube_music', title: 'T', artist: 'A', playback: { deepLink: 'x://t' }, comment: null,
-      submitter: { accountId: 'u1', displayName: 'Sam' }, correctGuessers: [], reactions: [], yourGuess: { comment: 'mine' },
+      submitter: { accountId: 'u1', displayName: 'Sam' }, guesses: [], reactions: [], yourGuess: { comment: 'mine' },
       comments: [{
         guessId: 'g1', guesser: { accountId: 'me', displayName: 'Me' }, mine: true, comment: 'mine',
         reactions: [{ emoji: '🔥', count: 1, mine: false }], replies: [],
@@ -225,7 +253,7 @@ describe('comment threads', () => {
     });
     const track = {
       submissionId: 's1', service: 'youtube_music', title: 'T', artist: 'A', playback: { deepLink: 'x://t' }, comment: null,
-      submitter: { accountId: 'u1', displayName: 'Sam' }, correctGuessers: [], reactions: [], yourGuess: null,
+      submitter: { accountId: 'u1', displayName: 'Sam' }, guesses: [], reactions: [], yourGuess: null,
       comments: [{
         guessId: 'g1', guesser: { accountId: 'u2', displayName: 'Kim' }, mine: false, comment: 'so Sam', reactions: [],
         replies: [reply('r1', null, false, 'first'), reply('r2', 'r1', true, 'nested')],
@@ -251,7 +279,7 @@ describe('comment threads', () => {
 describe('favorite heart', () => {
   const track = {
     submissionId: 's1', service: 'youtube_music', title: 'T', artist: 'A', playback: { deepLink: 'x://t' }, comment: null,
-    submitter: { accountId: 'u1', displayName: 'Sam' }, correctGuessers: [], reactions: [], yourGuess: null,
+    submitter: { accountId: 'u1', displayName: 'Sam' }, guesses: [], reactions: [], yourGuess: null,
     comments: [], favorited: false,
   };
 
@@ -344,7 +372,7 @@ describe('podium', () => {
 describe('reactions and the fold', () => {
   const track = {
     submissionId: 's1', service: 'youtube_music', title: 'T', artist: 'A', playback: { deepLink: 'x://t' }, comment: null,
-    submitter: { accountId: 'u1', displayName: 'Sam' }, correctGuessers: [], reactions: [{ emoji: '🔥', count: 1, mine: false }],
+    submitter: { accountId: 'u1', displayName: 'Sam' }, guesses: [], reactions: [{ emoji: '🔥', count: 1, mine: false }],
     yourGuess: null, favorited: false,
     comments: [{
       guessId: 'g1', guesser: { accountId: 'u2', displayName: 'Kim' }, mine: false, comment: 'so Sam', reactions: [],

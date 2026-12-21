@@ -82,7 +82,7 @@ describe('GET /rounds/:roundId/results', () => {
     expect(res.status).toBe(403);
   });
 
-  it('reveals every track with its true submitter and who guessed correctly', async () => {
+  it('reveals every track with its true submitter and every guess on it, right and wrong', async () => {
     const { app } = buildApp();
     const { roundId, members, submissions } = await createLeagueWithPlayers(app, 4);
     await closeSubmissionWindow(roundId);
@@ -100,7 +100,19 @@ describe('GET /rounds/:roundId/results', () => {
     expect(res.body.tracks).toHaveLength(4);
     const revealed = res.body.tracks.find((t: { submissionId: string }) => t.submissionId === target.submissionId);
     expect(revealed.submitter.accountId).toBe(members[1].accountId);
-    expect(revealed.correctGuessers.map((g: { accountId: string }) => g.accountId)).toEqual([members[0].accountId]);
+    const guesses = revealed.guesses.map((g: { guesser: { accountId: string }; guessed: { accountId: string }; correct: boolean }) => ({
+      guesser: g.guesser.accountId,
+      guessed: g.guessed.accountId,
+      correct: g.correct,
+    }));
+    expect(guesses).toEqual(
+      expect.arrayContaining([
+        { guesser: members[0].accountId, guessed: members[1].accountId, correct: true },
+        { guesser: members[2].accountId, guessed: members[3].accountId, correct: false },
+      ]),
+    );
+    expect(guesses).toHaveLength(2);
+    expect(revealed).not.toHaveProperty('correctGuessers');
   });
 
   it('shows the submitter\'s guessing-time note beside, not in place of, their submit-time comment', async () => {

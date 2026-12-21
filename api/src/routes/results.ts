@@ -155,15 +155,17 @@ export function createResultsRouter(deps: ResultsDeps): Router {
 
     const guesses = guessesResult.rows;
     const scores = countCorrectGuesses(guesses);
-    const correctGuessersBySubmission = new Map<string, Player[]>();
+    // Every guess, right and wrong; safe to show because results only open once guessing has locked.
+    const guessesBySubmission = new Map<string, { guesser: Player; guessed: Player; correct: boolean }[]>();
     for (const guess of guesses) {
-      if (!isCorrectGuess(guess)) continue;
-      const guesser = players.get(guess.guesser_account_id);
-      if (!guesser) continue;
-      const existing = correctGuessersBySubmission.get(guess.submission_id) ?? [];
-      existing.push(guesser);
-      correctGuessersBySubmission.set(guess.submission_id, existing);
+      const guesser = players.get(guess.guesserId);
+      const guessed = players.get(guess.guessedId);
+      if (!guesser || !guessed) continue;
+      const list = guessesBySubmission.get(guess.submission_id) ?? [];
+      list.push({ guesser, guessed, correct: isCorrectGuess(guess) });
+      guessesBySubmission.set(guess.submission_id, list);
     }
+    for (const list of guessesBySubmission.values()) list.sort((a, b) => Number(b.correct) - Number(a.correct));
 
     const guessIds = guessesResult.rows.map((g) => g.id);
     const repliesResult = await deps.pool.query<{ id: string; guess_id: string; parent_reply_id: string | null; account_id: string; body: string; created_at: string }>(
@@ -236,7 +238,7 @@ export function createResultsRouter(deps: ResultsDeps): Router {
       comment: row.comment,
       note: row.guessing_note,
       submitter: players.get(row.account_id) ?? { accountId: row.account_id, displayName: null },
-      correctGuessers: correctGuessersBySubmission.get(row.id) ?? [],
+      guesses: guessesBySubmission.get(row.id) ?? [],
       excludedFromExport: !serviceFor(deps, row.service).exportable,
       reactions: reactionsFor(row.id),
       favorited: favoritedIds.has(row.id),

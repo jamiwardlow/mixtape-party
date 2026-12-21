@@ -41,11 +41,54 @@ interface Track {
   comment: string | null;
   note: string | null;
   submitter: Player;
-  correctGuessers: Player[];
+  guesses: Guess[]; // right ones first
   reactions: Reaction[];
   comments: Comment[];
   favorited: boolean;
   yourGuess: { comment: string | null } | null;
+}
+
+interface Guess {
+  guesser: Player;
+  guessed: Player;
+  correct: boolean;
+}
+
+/** One guesser: solid mint sticker if right, dashed and muted with who they named if wrong. ✓/✗ carry it, not colour. */
+function GuessChip({ guess }: { guess: Guess }) {
+  const t = useTheme();
+  const { guesser, guessed, correct } = guess;
+  const chip = (
+    <View
+      accessible
+      accessibilityLabel={correct ? `${nameOf(guesser)} guessed right` : `${nameOf(guesser)} guessed ${nameOf(guessed)}`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingVertical: 3,
+        paddingLeft: 3,
+        paddingRight: 10,
+        borderRadius: 99,
+        borderWidth: 2,
+        borderColor: t.ink,
+        borderStyle: correct ? 'solid' : 'dashed',
+        backgroundColor: correct ? t.mint : t.shell,
+      }}
+    >
+      <Avatar size={20} label="" url={guesser.avatarUrl} initial={guesser.displayName?.[0] ?? '?'} />
+      <BodyText style={{ fontSize: 14, color: correct ? t.accentInk : t.inkMuted }}>{nameOf(guesser)}</BodyText>
+      <BodyText style={{ fontSize: 14, color: correct ? t.accentInk : t.inkMuted }}>{correct ? '✓' : `✗ said ${nameOf(guessed)}`}</BodyText>
+    </View>
+  );
+  if (!correct) return chip;
+  // Hard 2px ink shadow, drawn as a view (like ui's Sticker) so Android gets it too.
+  return (
+    <View style={{ marginRight: 2, marginBottom: 2 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 2, right: -2, bottom: -2, borderRadius: 99, backgroundColor: t.ink }} />
+      {chip}
+    </View>
+  );
 }
 
 interface Results {
@@ -153,10 +196,12 @@ function TrackCard({
         <Avatar size={20} label="" url={item.submitter.avatarUrl} initial={item.submitter.displayName?.[0] ?? '?'} />
         <HandText>{nameOf(item.submitter)}</HandText>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-        <Label>Guessed by</Label>
-        {item.correctGuessers.length > 0 ? (
-          <HandText>{item.correctGuessers.map(nameOf).join(', ')}</HandText>
+      <View style={{ gap: 6 }}>
+        <Label>Guesses</Label>
+        {item.guesses.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {item.guesses.map((g) => <GuessChip key={g.guesser.accountId} guess={g} />)}
+          </View>
         ) : (
           <Label>Nobody</Label>
         )}
@@ -315,9 +360,8 @@ export default function RoundResults() {
           </JCard>
         ) : null}
         {favorite.error ? <ErrorNote>Couldn’t update your favorite. Try again.</ErrorNote> : null}
-        {results?.tracks.map((item, i) => (
-          <View key={item.submissionId} onLayout={onTrackLayout(item)} style={{ gap: 12 }}>
-            {i > 0 ? <Sprocket /> : null}
+        {results?.tracks.map((item) => (
+          <View key={item.submissionId} onLayout={onTrackLayout(item)}>
             <TrackCard
               item={item}
               actions={actions}
