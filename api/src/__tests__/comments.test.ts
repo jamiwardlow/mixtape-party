@@ -65,9 +65,19 @@ describe('guess comments, replies and reactions (#101)', () => {
     expect((await results(c)).comments).toEqual([]);
   });
 
-  it('rejects over-long comments and editing a guess you never made', async () => {
-    const { app, roundId, a, c, track, auth, putComment } = await setup();
-    expect((await putComment(c, 'hi')).status).toBe(404);
+  it('saves a comment without a guess, but never on your own track, and rejects over-long ones', async () => {
+    const { app, roundId, a, b, c, track, auth, putComment, results } = await setup();
+    expect((await putComment(c, '')).status).toBe(404);
+    expect((await putComment(b, 'mine')).status).toBe(403);
+    expect((await putComment(c, 'just a comment')).status).toBe(200);
+    // Saving it leaves c free to guess later, and it scores nothing on its own.
+    const guessing = await request(app).get(`/rounds/${roundId}/guessing`).set(auth(c));
+    expect(guessing.body.tracks.find((t: { submissionId: string }) => t.submissionId === track.submissionId)).toMatchObject({
+      comment: 'just a comment',
+      guessedAccountId: null,
+    });
+    await closeGuessingWindow(testDb.pool, roundId);
+    expect((await results(a)).comments).toEqual([expect.objectContaining({ comment: 'just a comment', guesser: expect.objectContaining({ accountId: c.accountId }) })]);
     const long = await request(app)
       .post(`/rounds/${roundId}/submissions/${track.submissionId}/guesses`)
       .set(auth(a))

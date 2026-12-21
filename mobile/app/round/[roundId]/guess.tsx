@@ -33,12 +33,14 @@ const previewPath = (roundId: string) => (id: string) => `/rounds/${roundId}/sub
 export default function GuessRound() {
   const { roundId } = useLocalSearchParams<{ roundId: string }>();
   const api = useApi();
-  const { data, error, setData } = useResource<{ tracks: Track[]; players: Player[] }>(
+  const { data, error, setData } = useResource<{ tracks: Track[]; players: Player[]; canGuess: boolean }>(
     `/rounds/${roundId}/guessing`,
     'Guessing is not available for this round',
   );
   const tracks = data?.tracks ?? null;
-  const players = data?.players ?? [];
+  // No track of yours this round: listen, comment, react and favorite, but no guessing.
+  const canGuess = data?.canGuess ?? false;
+  const players = canGuess ? data?.players ?? [] : [];
   const setTracks = (update: (prev: Track[]) => Track[]) => setData((d) => ({ ...d, tracks: update(d.tracks) }));
   // A failure or a Bandcamp-only round leaves no link.
   const [apple, setApple] = useState(false);
@@ -87,7 +89,7 @@ export default function GuessRound() {
 
   // Guesses already saved on tap; Save flushes any comment still sitting in a box, then leaves.
   async function saveAndLeave() {
-    const dirty = (tracks ?? []).filter((t) => (t.mine || t.guessedAccountId) && (drafts[t.submissionId] ?? '').trim() !== (t.comment ?? ''));
+    const dirty = (tracks ?? []).filter((t) => (drafts[t.submissionId] ?? '').trim() !== (t.comment ?? ''));
     await Promise.all(dirty.map((t) => saveComment(t.submissionId)));
     router.replace('/home');
   }
@@ -98,6 +100,9 @@ export default function GuessRound() {
   return (
     <ResourceGate label="Guess the submitters" error={error} ready={tracks !== null}>
       <Screen label="Guess the submitters" back={{ label: 'Back to home', onPress: () => router.replace('/home') }}>
+        {canGuess ? null : (
+          <BodyText testID="no-guessing">You didn’t submit a track this round, so you can’t guess. You can still listen, comment and react.</BodyText>
+        )}
         {favorite.error ? <ErrorNote>Couldn’t update your favorite. Try again.</ErrorNote> : null}
         {playlistUrl && !apple && !youtube ? <TapeButton title="Open playlist" onPress={() => Linking.openURL(playlistUrl)} /> : null}
         <FlatList keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled"
@@ -150,7 +155,7 @@ export default function GuessRound() {
                 maxLength={500}
                 multiline
               />
-              {(item.mine || item.guessedAccountId) && (drafts[item.submissionId] ?? '').trim() !== (item.comment ?? '') ? (
+              {(drafts[item.submissionId] ?? '').trim() !== (item.comment ?? '') ? (
                 <TapeButton title="Save comment" onPress={() => saveComment(item.submissionId)} variant="secondary" />
               ) : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

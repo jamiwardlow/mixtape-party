@@ -1144,7 +1144,7 @@ describe('GET /leagues/:leagueId/overview', () => {
 
     const round = roundNumbered((await overview(app, leagueId, latecomer.token)).body, 1);
 
-    expect(round.you).toEqual({ submitted: false, guessesRemaining: 4, submission: null });
+    expect(round.you).toEqual({ submitted: false, guessesRemaining: 0, submission: null });
   });
 
   it('names the submitters again once the round is over', async () => {

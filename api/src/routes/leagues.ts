@@ -448,7 +448,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
          FROM guesses g
          JOIN submissions s ON s.id = g.submission_id
          JOIN rounds r ON r.id = s.round_id
-         WHERE r.league_id = $1
+         WHERE r.league_id = $1 AND g.guessed_account_id IS NOT NULL
          GROUP BY s.round_id, g.guesser_account_id`,
         [leagueId],
       ),
@@ -544,7 +544,7 @@ export function createLeaguesRouter(deps: LeaguesDeps): Router {
         `SELECT g.guesser_account_id, count(*) AS guess_count
          FROM guesses g
          JOIN submissions s ON s.id = g.submission_id
-         WHERE s.round_id = $1
+         WHERE s.round_id = $1 AND g.guessed_account_id IS NOT NULL
          GROUP BY g.guesser_account_id`,
         [roundId],
       ),

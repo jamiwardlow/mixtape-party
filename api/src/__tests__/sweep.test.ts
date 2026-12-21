@@ -137,14 +137,17 @@ describe('runNotificationSweep', () => {
       new Date('2030-01-06T00:00:00Z'),
       new Date('2030-01-11T00:00:00Z'), // 5-day window from submission deadline, 20% remaining = Jan 10
     );
-    const hostSub = await testDb.pool.query<{ id: string }>(
+    // Both submit; host has guessed laggard's track, laggard hasn't guessed host's. A member with
+    // no track owes no guesses, so gets no reminder.
+    await addMember(leagueId, await createAccount(`bystander-${Math.random()}@example.com`));
+    const subs = await testDb.pool.query<{ id: string }>(
       `INSERT INTO submissions (round_id, account_id, service, external_id, title, artist)
-       VALUES ($1, $2, 'youtube_music', 'x', 'Song', 'Artist') RETURNING id`,
-      [roundId, host],
+       VALUES ($1, $2, 'youtube_music', 'x', 'Song', 'Artist'), ($1, $3, 'youtube_music', 'y', 'Song 2', 'Artist') RETURNING id`,
+      [roundId, laggard, host],
     );
     await testDb.pool.query(
       'INSERT INTO guesses (submission_id, guesser_account_id, guessed_account_id) VALUES ($1, $2, $3)',
-      [hostSub.rows[0].id, host, laggard],
+      [subs.rows[0].id, host, laggard],
     );
 
     const deps = buildDeps();
@@ -338,14 +341,17 @@ describe('runNotificationSweep', () => {
         new Date('2000-01-01T00:00:00Z'),
         new Date('2030-01-11T00:00:00Z'),
       );
-      const hostSub = await testDb.pool.query<{ id: string }>(
+      // Both submit; host has guessed laggard's track, laggard hasn't guessed host's. A member with
+      // no track owes no guesses, so gets no reminder.
+      await addMember(leagueId, await createAccount(`bystander-${Math.random()}@example.com`));
+      const subs = await testDb.pool.query<{ id: string }>(
         `INSERT INTO submissions (round_id, account_id, service, external_id, title, artist)
-         VALUES ($1, $2, 'youtube_music', 'x', 'Song', 'Artist') RETURNING id`,
-        [roundId, host],
+         VALUES ($1, $2, 'youtube_music', 'x', 'Song', 'Artist'), ($1, $3, 'youtube_music', 'y', 'Song 2', 'Artist') RETURNING id`,
+        [roundId, laggard, host],
       );
       await testDb.pool.query(
         'INSERT INTO guesses (submission_id, guesser_account_id, guessed_account_id) VALUES ($1, $2, $3)',
-        [hostSub.rows[0].id, host, laggard],
+        [subs.rows[0].id, host, laggard],
       );
       await testDb.pool.query(
         'UPDATE rounds SET guessing_reminder_sent_at = now(), guessing_notified_at = now() WHERE id = $1',

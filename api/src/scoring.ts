@@ -89,9 +89,9 @@ export async function topBesties(pool: Pool, accountId: string, direction: 'gues
   return result.rows.map((row) => ({ accountId: row.account_id, displayName: row.display_name, avatarUrl: avatarUrlOf(row.account_id, row.avatar_updated_at), count: Number(row.count) }));
 }
 
-/** A guess on every track in the round but your own; a non-submitter owes one on all of them. */
+/** A guess on every track in the round but your own. Only submitters guess: a non-submitter owes none. */
 export const guessesOwed = (submitterIds: ReadonlySet<string>, accountId: string) =>
-  submitterIds.size - (submitterIds.has(accountId) ? 1 : 0);
+  submitterIds.has(accountId) ? submitterIds.size - 1 : 0;
 
 export const guessesRemaining = (submitterIds: ReadonlySet<string>, accountId: string, guessesMade: number) =>
   Math.max(0, guessesOwed(submitterIds, accountId) - guessesMade);
@@ -105,6 +105,7 @@ export const finishedGuessing = (submitterIds: ReadonlySet<string>, accountId: s
  * parameter or a column like `lm.account_id`): "still owes guesses".
  */
 export const owesGuessesSql = (roundId: string, accountId: string) =>
-  `((SELECT count(*) FROM guesses made_g JOIN submissions made_s ON made_s.id = made_g.submission_id
-     WHERE made_s.round_id = ${roundId} AND made_g.guesser_account_id = ${accountId})
+  `(EXISTS (SELECT 1 FROM submissions mine_s WHERE mine_s.round_id = ${roundId} AND mine_s.account_id = ${accountId})
+    AND (SELECT count(*) FROM guesses made_g JOIN submissions made_s ON made_s.id = made_g.submission_id
+     WHERE made_s.round_id = ${roundId} AND made_g.guesser_account_id = ${accountId} AND made_g.guessed_account_id IS NOT NULL)
     < (SELECT count(*) FROM submissions owed_s WHERE owed_s.round_id = ${roundId} AND owed_s.account_id <> ${accountId}))`;

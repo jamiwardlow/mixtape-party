@@ -57,9 +57,9 @@ describe('scoreboard', () => {
 describe('guessing progress', () => {
   const submitters = new Set(['a', 'b', 'c']);
 
-  it('owes a guess on every track but your own', () => {
+  it('owes a guess on every track but your own, and none without a track', () => {
     expect(guessesOwed(submitters, 'a')).toBe(2);
-    expect(guessesOwed(submitters, 'z')).toBe(3);
+    expect(guessesOwed(submitters, 'z')).toBe(0);
   });
 
   it('counts down the remaining guesses, never below zero', () => {

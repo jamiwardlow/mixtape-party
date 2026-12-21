@@ -129,6 +129,8 @@ export function createGuessingRouter(deps: GuessingDeps): Router {
 
     res.json({
       tracks,
+      // Only a player with a track in the round guesses; anyone else can still listen, comment and react.
+      canGuess: submissions.rows.some((s) => s.mine),
       // Sorted by the name the viewer sees, so a blocked player's real name can't place them in the list.
       players: (await rosterFor(deps.pool, round.leagueId, accountId))
         .filter((p) => p.accountId !== accountId)
@@ -261,6 +263,14 @@ export function createGuessingRouter(deps: GuessingDeps): Router {
       res.status(403).json({ error: 'you cannot guess on your own submission' });
       return;
     }
+    const submitted = await deps.pool.query('SELECT 1 FROM submissions WHERE round_id = $1 AND account_id = $2', [
+      req.params.roundId,
+      accountId,
+    ]);
+    if (!submitted.rowCount) {
+      res.status(403).json({ error: 'only players who submitted a track can guess this round' });
+      return;
+    }
     if (!(await isLeagueMember(deps.pool, row.league_id, guessedAccountId))) {
       res.status(400).json({ error: 'guessedAccountId must be a member of this round\'s season' });
       return;
@@ -313,12 +323,47 @@ export function createGuessingRouter(deps: GuessingDeps): Router {
     res.status(204).end();
   });
 
-  // Edits (or clears) your comment on a guess you've made. Allowed at any time, results included.
+  // Edits (or clears) your comment on a track. Allowed at any time, results included. With no guess
+  // yet, a comment is saved on its own (a guess row naming nobody): that's how a player who didn't
+  // submit, and so can't guess, still comments.
   router.put('/rounds/:roundId/submissions/:submissionId/guesses/comment', requireAuth(deps), async (req, res) => {
     const accountId = (req as unknown as AuthedRequest).accountId;
     const parsed = parseComment(req.body?.comment);
     if (!parsed.ok) {
       res.status(400).json({ error: parsed.error });
+      return;
+    }
+    if (parsed.comment !== null) {
+      const found = await deps.pool.query<{ submitter_account_id: string; league_id: string; submission_deadline: string; guessing_deadline: string }>(
+        `SELECT s.account_id AS submitter_account_id, r.league_id, r.submission_deadline, r.guessing_deadline
+         FROM submissions s JOIN rounds r ON r.id = s.round_id WHERE s.id = $1 AND s.round_id = $2`,
+        [req.params.submissionId, req.params.roundId],
+      );
+      const row = found.rows[0];
+      if (!row) {
+        res.status(404).json({ error: 'submission not found' });
+        return;
+      }
+      const guardError = await gateError(
+        deps.pool,
+        accountId,
+        { leagueId: row.league_id, submissionDeadline: row.submission_deadline, guessingDeadline: row.guessing_deadline },
+        'guessing',
+      );
+      if (guardError) {
+        res.status(guardError.status).json({ error: guardError.error });
+        return;
+      }
+      if (row.submitter_account_id === accountId) {
+        res.status(403).json({ error: 'use your note to comment on your own track' });
+        return;
+      }
+      await deps.pool.query(
+        `INSERT INTO guesses (submission_id, guesser_account_id, comment) VALUES ($1, $2, $3)
+         ON CONFLICT (submission_id, guesser_account_id) DO UPDATE SET comment = EXCLUDED.comment`,
+        [req.params.submissionId, accountId, parsed.comment],
+      );
+      res.json({ comment: parsed.comment });
       return;
     }
     const updated = await deps.pool.query(

@@ -17,7 +17,7 @@ jest.mock('../../lib/session', () => ({
 // The native audio module isn't available under jest; lib/__tests__/preview.test.ts covers the player.
 jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn() }));
 
-const guessing = { tracks: [], players: [] };
+const guessing = { tracks: [], players: [], canGuess: true };
 
 function stubApi(playlistUrl: string | null) {
   globalThis.fetch = jest.fn(async (url: string) =>
@@ -86,7 +86,7 @@ describe('guess screen editing', () => {
         ? new Response(JSON.stringify({ services: [] }), { status: 200 })
         : init?.method === 'POST'
           ? new Response(JSON.stringify({ guessId: 'g1' }), { status: 200 })
-          : new Response(JSON.stringify({ tracks: [track], players }), { status: 200 }),
+          : new Response(JSON.stringify({ tracks: [track], players, canGuess: true }), { status: 200 }),
     ) as unknown as typeof fetch;
     await render(<GuessRound />);
 
@@ -95,6 +95,25 @@ describe('guess screen editing', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Bo', selected: true })).toBeTruthy());
     const post = (fetch as jest.Mock).mock.calls.find(([url, init]) => String(url).endsWith('/guesses') && init?.method === 'POST');
     expect(JSON.parse(post[1].body)).toEqual({ guessedAccountId: 'a2' });
+  });
+});
+
+describe('guess screen for a player who did not submit', () => {
+  it('shows the track and says why, with no player buttons', async () => {
+    const track = {
+      submissionId: 's1', service: 'youtube_music', title: 'Song', artist: 'Artist',
+      playback: { deepLink: 'ytm://s1' }, guessedAccountId: null, comment: null, reactions: [], favorited: false,
+    };
+    globalThis.fetch = jest.fn(async (url: string, init?: { method?: string }) =>
+      String(url).includes('/export')
+        ? new Response(JSON.stringify({ services: [] }), { status: 200 })
+          : new Response(JSON.stringify({ tracks: [track], players: [{ accountId: 'a1', displayName: 'Ann' }], canGuess: false }), { status: 200 }),
+    ) as unknown as typeof fetch;
+    await render(<GuessRound />);
+
+    expect(await screen.findByTestId('no-guessing')).toBeTruthy();
+    expect(screen.getByText('Song')).toBeTruthy();
+    expect(screen.queryByText('Ann')).toBeNull();
   });
 });
 
@@ -121,6 +140,7 @@ describe('guess screen own track', () => {
             },
           ],
           players: [{ accountId: 'p1', displayName: 'Pat' }],
+          canGuess: true,
         }),
         { status: 200 },
       );
@@ -189,7 +209,7 @@ describe('guess screen reactions and favorites', () => {
         ? new Response(JSON.stringify({ services: [] }), { status: 200 })
         : init?.method === 'DELETE'
           ? new Response(null, { status: 204 })
-          : new Response(JSON.stringify({ tracks, players }), { status: 200 }),
+          : new Response(JSON.stringify({ tracks, players, canGuess: true }), { status: 200 }),
     ) as unknown as typeof fetch;
     await render(<GuessRound />);
 

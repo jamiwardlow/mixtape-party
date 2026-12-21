@@ -204,6 +204,28 @@ describe('POST /rounds/:roundId/submissions/:submissionId/guesses', () => {
     expect(res.body.guessId).toBeTruthy();
   });
 
+  it('lets only players who submitted guess; others still see the tracks', async () => {
+    const { app } = buildApp();
+    const { roundId, members, submissions } = await createLeagueWithPlayers(app, 4);
+    const [submitter, , , skipper] = members;
+    await testDb.pool.query('DELETE FROM submissions WHERE round_id = $1 AND account_id = $2', [roundId, skipper.accountId]);
+    await closeSubmissionWindow(roundId);
+    const target = submissions.find((s) => s.accountId === members[1].accountId)!;
+
+    const view = (m: { token: string }) =>
+      request(app).get(`/rounds/${roundId}/guessing`).set('Authorization', `Bearer ${m.token}`);
+    expect((await view(submitter)).body.canGuess).toBe(true);
+    const skipperView = await view(skipper);
+    expect(skipperView.body.canGuess).toBe(false);
+    expect(skipperView.body.tracks).toHaveLength(3);
+
+    const res = await request(app)
+      .post(`/rounds/${roundId}/submissions/${target.submissionId}/guesses`)
+      .set('Authorization', `Bearer ${skipper.token}`)
+      .send({ guessedAccountId: members[1].accountId });
+    expect(res.status).toBe(403);
+  });
+
   it('rejects a guesser guessing their own submission', async () => {
     const { app } = buildApp();
     const { roundId, members, submissions } = await createLeagueWithPlayers(app, 4);
