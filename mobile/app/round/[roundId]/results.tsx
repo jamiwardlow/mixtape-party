@@ -18,6 +18,7 @@ import { SERVICE_META, useTheme } from '../../../lib/theme';
 import {
   BodyText,
   ErrorNote,
+  focusRing,
   HandText,
   JCard,
   Label,
@@ -27,6 +28,7 @@ import {
   Sprocket,
   TapeButton,
   TapeInput,
+  type WebState,
 } from '../../../lib/ui';
 
 // Not round-scoped: results are open to every member, so this skips the guessing-phase gate.
@@ -54,39 +56,94 @@ interface Guess {
   correct: boolean;
 }
 
-/** One guesser: solid mint sticker if right, dashed and muted with who they named if wrong. ✓/✗ carry it, not colour. */
-function GuessChip({ guess }: { guess: Guess }) {
+/**
+ * One guesser, every chip solid-outlined. Right: mint sticker with ✓. Wrong: white, with a chevron
+ * instead of ✓, pressable to reveal who they named. Shape and glyph carry it, not colour.
+ */
+function GuessChip({ guess, open, onPress }: { guess: Guess; open: boolean; onPress: () => void }) {
   const t = useTheme();
-  const { guesser, guessed, correct } = guess;
-  const chip = (
-    <View
-      accessible
-      accessibilityLabel={correct ? `${nameOf(guesser)} guessed right` : `${nameOf(guesser)} guessed ${nameOf(guessed)}`}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        paddingVertical: 3,
-        paddingLeft: 3,
-        paddingRight: 10,
-        borderRadius: 99,
-        borderWidth: 2,
-        borderColor: t.ink,
-        borderStyle: correct ? 'solid' : 'dashed',
-        backgroundColor: correct ? t.mint : t.shell,
-      }}
-    >
+  const { guesser, correct } = guess;
+  const color = correct ? t.accentInk : t.ink;
+  const style = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 3,
+    paddingLeft: 3,
+    paddingRight: 10,
+    borderRadius: 99,
+    borderWidth: 2,
+    borderColor: t.ink,
+    // A name too long for a narrow screen truncates inside the chip instead of running off the card.
+    maxWidth: '100%',
+    backgroundColor: correct ? t.mint : open ? t.shellPressed : t.shell,
+  } as const;
+  const face = (
+    <>
       <Avatar size={20} label="" url={guesser.avatarUrl} initial={guesser.displayName?.[0] ?? '?'} />
-      <BodyText style={{ fontSize: 14, color: correct ? t.accentInk : t.inkMuted }}>{nameOf(guesser)}</BodyText>
-      <BodyText style={{ fontSize: 14, color: correct ? t.accentInk : t.inkMuted }}>{correct ? '✓' : `✗ said ${nameOf(guessed)}`}</BodyText>
-    </View>
+      <BodyText numberOfLines={1} style={{ fontSize: 14, color, flexShrink: 1 }}>
+        {nameOf(guesser)}
+      </BodyText>
+      {correct ? (
+        <BodyText style={{ fontSize: 14, color }}>✓</BodyText>
+      ) : (
+        <BodyText style={{ fontSize: 10, color: t.inkMuted }}>{open ? '▲' : '▼'}</BodyText>
+      )}
+    </>
   );
-  if (!correct) return chip;
+  if (!correct) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${nameOf(guesser)} guessed wrong`}
+        accessibilityState={{ expanded: open }}
+        onPress={onPress}
+        style={({ focused }: WebState) => [style, focusRing(t, focused)]}
+      >
+        {face}
+      </Pressable>
+    );
+  }
   // Hard 2px ink shadow, drawn as a view (like ui's Sticker) so Android gets it too.
   return (
-    <View style={{ marginRight: 2, marginBottom: 2 }}>
+    <View style={{ marginRight: 2, marginBottom: 2, maxWidth: '100%' }}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 2, right: -2, bottom: -2, borderRadius: 99, backgroundColor: t.ink }} />
-      {chip}
+      <View accessible accessibilityLabel={`${nameOf(guesser)} guessed right`} style={style}>
+        {face}
+      </View>
+    </View>
+  );
+}
+
+/** A track's guess chips; at most one wrong chip open, its pick shown in a line under the row. */
+function Guesses({ guesses }: { guesses: Guess[] }) {
+  const t = useTheme();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const shown = guesses.find((g) => !g.correct && g.guesser.accountId === openId);
+  const bold = { fontSize: 13, fontFamily: t.font.bold, color: t.ink };
+  return (
+    <View style={{ gap: 6 }}>
+      <Label>{guesses.some((g) => !g.correct) ? 'Guesses · tap a chip to see who they said' : 'Guesses'}</Label>
+      {guesses.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {guesses.map((g) => (
+            <GuessChip
+              key={g.guesser.accountId}
+              guess={g}
+              open={g === shown}
+              onPress={() => setOpenId(g === shown ? null : g.guesser.accountId)}
+            />
+          ))}
+        </View>
+      ) : (
+        <Label>Nobody</Label>
+      )}
+      {shown ? (
+        <BodyText style={{ fontSize: 13, color: t.inkMuted }}>
+          <BodyText style={bold}>{nameOf(shown.guesser)}</BodyText> said{' '}
+          <BodyText style={bold}>{nameOf(shown.guessed)}</BodyText>
+        </BodyText>
+      ) : null}
     </View>
   );
 }
@@ -195,16 +252,7 @@ function TrackCard({
         <Avatar size={20} label="" url={item.submitter.avatarUrl} initial={item.submitter.displayName?.[0] ?? '?'} />
         <HandText>{nameOf(item.submitter)}</HandText>
       </View>
-      <View style={{ gap: 6 }}>
-        <Label>Guesses</Label>
-        {item.guesses.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {item.guesses.map((g) => <GuessChip key={g.guesser.accountId} guess={g} />)}
-          </View>
-        ) : (
-          <Label>Nobody</Label>
-        )}
-      </View>
+      <Guesses guesses={item.guesses} />
       {/* Your own comment is an input, not reading, so it stays above the fold. */}
       {item.yourGuess ? (
         <MyComment key={item.yourGuess.comment ?? ''} saved={item.yourGuess.comment} onSave={onSaveComment} mine={mine} actions={actions} />

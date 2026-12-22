@@ -88,14 +88,35 @@ describe('guess chips', () => {
     return render(<RoundResults />);
   }
 
-  it('shows a right guess and a wrong guess with who was named', async () => {
-    await renderTrack([
-      { guesser: { accountId: 'u2', displayName: 'Sam' }, guessed: { accountId: 'u1', displayName: 'Max' }, correct: true },
-      { guesser: { accountId: 'u3', displayName: 'Jo' }, guessed: { accountId: 'u4', displayName: 'Ana' }, correct: false },
-    ]);
+  const right = { guesser: { accountId: 'u2', displayName: 'Sam' }, guessed: { accountId: 'u1', displayName: 'Max' }, correct: true };
+  const jo = { guesser: { accountId: 'u3', displayName: 'Jo' }, guessed: { accountId: 'u4', displayName: 'Ana' }, correct: false };
+  const kim = { guesser: { accountId: 'u5', displayName: 'Kim' }, guessed: { accountId: 'u6', displayName: 'Lee' }, correct: false };
+
+  it('keeps who a wrong guess named hidden until the chip is pressed', async () => {
+    await renderTrack([right, jo]);
     expect(await screen.findByLabelText('Sam guessed right')).toBeTruthy();
-    expect(screen.getByLabelText('Jo guessed Ana')).toBeTruthy();
-    expect(screen.getByText('✗ said Ana')).toBeTruthy();
+    expect(screen.queryByText(/ said /)).toBeNull();
+    expect(screen.getByText(/tap a chip/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Jo guessed wrong' }));
+    expect(screen.getByText('Jo said Ana')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Jo guessed wrong', expanded: true })).toBeTruthy();
+  });
+
+  it('shows one wrong guess at a time, and closes the open one on a second press', async () => {
+    await renderTrack([jo, kim]);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Jo guessed wrong' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Kim guessed wrong' }));
+    expect(screen.queryByText('Jo said Ana')).toBeNull();
+    expect(screen.getByText('Kim said Lee')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Kim guessed wrong' }));
+    expect(screen.queryByText(/ said /)).toBeNull();
+  });
+
+  it('does not make right guesses pressable or hint when every guess was right', async () => {
+    await renderTrack([right]);
+    await screen.findByLabelText('Sam guessed right');
+    expect(screen.queryByRole('button', { name: /Sam/ })).toBeNull();
+    expect(screen.queryByText(/tap a chip/)).toBeNull();
   });
 
   it('says Nobody when no one guessed', async () => {
