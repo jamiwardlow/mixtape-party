@@ -183,8 +183,7 @@ export default function LeagueOverview() {
 
         <Sprocket />
         <HandText>The season</HandText>
-        {/* Current and upcoming rounds in order, then past rounds newest first. */}
-        {[...rounds.filter((r) => r.phase !== 'results'), ...rounds.filter((r) => r.phase === 'results').reverse()].map((round) => {
+        {rounds.map((round) => {
           const entry = seasonEntry(round);
           return (
             <JCard key={round.id}>

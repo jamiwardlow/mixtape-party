@@ -330,10 +330,9 @@ it('shows no Blocked list when nobody is blocked', async () => {
   expect(screen.queryByText('Blocked')).toBeNull();
 });
 
-it('lists past rounds newest first, after the rounds still to come, without their deadlines', async () => {
-  await show(body({ rounds: [round1, { ...round1, id: 'r2', number: 2 }, round3] }));
+it('hides deadlines on past rounds but keeps them on rounds still to come', async () => {
+  await show(body());
 
-  expect(screen.getAllByText(/^Round \d$/).map((n) => n.props.children)).toEqual(['Round 3', 'Round 2', 'Round 1']);
   expect(screen.queryByTestId('round-1-submission')).toBeNull();
   expect(screen.getByTestId('round-3-submission')).toBeTruthy();
 });
