@@ -183,7 +183,8 @@ export default function LeagueOverview() {
 
         <Sprocket />
         <HandText>The season</HandText>
-        {rounds.map((round) => {
+        {/* Current and upcoming rounds in order, then past rounds newest first. */}
+        {[...rounds.filter((r) => r.phase !== 'results'), ...rounds.filter((r) => r.phase === 'results').reverse()].map((round) => {
           const entry = seasonEntry(round);
           return (
             <JCard key={round.id}>
@@ -198,11 +199,13 @@ export default function LeagueOverview() {
                     <Label>{league.isHost ? 'Set a theme' : 'Theme not set yet'}</Label>
                   )}
                   <Subtitle>{round.subtitle}</Subtitle>
-                  <DeadlineRows
-                    submissionDeadline={new Date(round.submissionDeadline)}
-                    guessingDeadline={new Date(round.guessingDeadline)}
-                    testID={`round-${round.number}`}
-                  />
+                  {entry === 'details' && (
+                    <DeadlineRows
+                      submissionDeadline={new Date(round.submissionDeadline)}
+                      guessingDeadline={new Date(round.guessingDeadline)}
+                      testID={`round-${round.number}`}
+                    />
+                  )}
                   {entry === 'no tracks' && <Label>No tracks were submitted</Label>}
                   {entry === 'results' && (
                     <TapeButton
