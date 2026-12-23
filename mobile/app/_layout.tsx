@@ -1,15 +1,32 @@
 import { BagelFatOne_400Regular } from '@expo-google-fonts/bagel-fat-one';
 import { CourierPrime_400Regular, CourierPrime_700Bold } from '@expo-google-fonts/courier-prime';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchApi, onOfflineChange } from '../lib/api';
-import { ErrorNote } from '../lib/ui';
+import { installGlobalErrorReporter, reportError } from '../lib/crashReport';
+import { useTheme } from '../lib/theme';
+import { BodyText, ErrorNote, HandText, TapeButton } from '../lib/ui';
 import { useOpenTappedNotification } from '../lib/notificationTap';
 import { useRegisterPushToken } from '../lib/pushToken';
 import { SessionProvider, useSession } from '../lib/session';
+
+installGlobalErrorReporter();
+
+/** Catches any render error below the root: reports it and offers a retry instead of a dead app. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const t = useTheme();
+  useEffect(() => reportError(error), [error]);
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
+      <HandText>Something went wrong</HandText>
+      <BodyText>{"We've been told. Try again, and if it keeps happening, restart the app."}</BodyText>
+      <TapeButton title="Try again" onPress={retry} />
+    </View>
+  );
+}
 
 export default function RootLayout() {
   return (

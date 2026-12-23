@@ -67,6 +67,28 @@ export function createApp(deps: AppDeps): Express {
   app.use(createInboundEmailRouter(deps));
   app.use(express.json());
   app.get('/health', (_req, res) => res.json({ ok: true }));
+  // Crash reports from the app, written as one structured ERROR line so Cloud Logging indexes them.
+  // Unauthenticated (a crash can come before sign-in), so every field is clipped and nothing is stored.
+  // ponytail: no rate limit; add one if this endpoint ever gets abused.
+  app.post('/client-errors', (req, res) => {
+    const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined);
+    const b = req.body ?? {};
+    console.error(
+      JSON.stringify({
+        severity: 'ERROR',
+        message: `client error: ${clip(b.message, 500) ?? 'unknown'}`,
+        clientError: {
+          stack: clip(b.stack, 4000),
+          componentStack: clip(b.componentStack, 4000),
+          route: clip(b.route, 200),
+          platform: clip(b.platform, 20),
+          appVersion: clip(b.appVersion, 40),
+          fatal: b.fatal === true,
+        },
+      }),
+    );
+    res.status(204).end();
+  });
   app.use(createAccountsRouter(deps));
   app.use(createAuthRouter(deps));
   app.use(createGoogleAuthRouter(deps));

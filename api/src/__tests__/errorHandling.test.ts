@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import type { Pool } from 'pg';
 import { signSessionToken, verifySessionToken } from '../auth.js';
@@ -53,6 +53,25 @@ describe('error middleware', () => {
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: 'internal' });
     expect(JSON.stringify(res.body)).not.toContain('secret connection string');
+  });
+});
+
+describe('POST /client-errors', () => {
+  it('logs one clipped ERROR line without needing auth', async () => {
+    const { app } = buildApp(rejectingPool());
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await request(app)
+      .post('/client-errors')
+      .send({ message: 'x'.repeat(2000), stack: 'at Foo', platform: 'ios', fatal: true, route: { not: 'a string' } });
+
+    expect(res.status).toBe(204);
+    const line = JSON.parse(spy.mock.calls[0][0] as string);
+    spy.mockRestore();
+    expect(line.severity).toBe('ERROR');
+    expect(line.message.length).toBeLessThan(600);
+    expect(line.clientError).toMatchObject({ stack: 'at Foo', platform: 'ios', fatal: true });
+    expect(line.clientError.route).toBeUndefined();
   });
 });
 
