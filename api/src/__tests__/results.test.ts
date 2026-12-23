@@ -112,7 +112,8 @@ describe('GET /rounds/:roundId/results', () => {
       ]),
     );
     expect(guesses).toHaveLength(2);
-    expect(revealed).not.toHaveProperty('correctGuessers');
+    // Build 25 still reads this.
+    expect(revealed.correctGuessers.map((p: { accountId: string }) => p.accountId)).toEqual([members[0].accountId]);
   });
 
   it('shows the submitter\'s guessing-time note beside, not in place of, their submit-time comment', async () => {

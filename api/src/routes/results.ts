@@ -239,6 +239,9 @@ export function createResultsRouter(deps: ResultsDeps): Router {
       note: row.guessing_note,
       submitter: players.get(row.account_id) ?? { accountId: row.account_id, displayName: null },
       guesses: guessesBySubmission.get(row.id) ?? [],
+      // Legacy (#273 renamed it): App Store build 25 does `correctGuessers.length` and crashes without it.
+      // Drop once no client older than build 26 is in the logs.
+      correctGuessers: (guessesBySubmission.get(row.id) ?? []).filter((g) => g.correct).map((g) => g.guesser),
       excludedFromExport: !serviceFor(deps, row.service).exportable,
       reactions: reactionsFor(row.id),
       favorited: favoritedIds.has(row.id),
