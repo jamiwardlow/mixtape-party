@@ -7,6 +7,7 @@ describe('isSameRecording', () => {
   it('ignores case, punctuation, feat. and remaster tags', () => {
     expect(isSameRecording(t('Get Lucky', 'Daft Punk'), t('GET LUCKY (feat. Pharrell Williams)', 'Daft Punk, Pharrell Williams'))).toBe(true);
     expect(isSameRecording(t('Hurt'), t('Hurt - 2011 Remaster'))).toBe(true);
+    expect(titleKey('Sippin On Some Syrup (feat. UGK (Underground Kingz) & Project Pat)')).toBe(titleKey('Sippin On Some Syrup'));
   });
   it('keeps version tags distinct', () => {
     expect(isSameRecording(t('Hurt'), t('Hurt (Live)'))).toBe(false);

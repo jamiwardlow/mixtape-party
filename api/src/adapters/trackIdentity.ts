@@ -14,7 +14,8 @@ export function titleKey(title: string): string {
 export function searchTitle(title: string): string {
   return (
     title
-      .replace(/\s*[([]\s*(?:feat\.?|ft\.|featuring|with)\s[^)\]]*[)\]]/gi, '')
+      // One nested bracket allowed: "(feat. UGK (Underground Kingz) & Project Pat)".
+      .replace(/\s*[([]\s*(?:feat\.?|ft\.|featuring|with)\s(?:[^()[\]]|[([][^)\]]*[)\]])*[)\]]/gi, '')
       .replace(/\s+-\s*(?:feat\.?|ft\.|featuring)\s[^)\]]*/gi, '')
       .replace(/\s+(?:feat\.|ft\.|featuring)\s.*$/i, '')
       // Only a tag that is nothing but a remaster: "(Live / Remastered 2011)" keeps its Live.
