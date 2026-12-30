@@ -51,7 +51,7 @@ async function createLeagueWithPlayer(
     .post(`/leagues/invite/${created.body.inviteCode}/join`)
     .set('Authorization', `Bearer ${player.token}`);
 
-  return { roundId, player };
+  return { roundId, player, host };
 }
 
 describe('GET /search', () => {
@@ -147,6 +147,22 @@ describe('POST /rounds/:roundId/submissions', () => {
     expect(res.status).toBe(201);
     expect(res.body.submissionId).toBeTruthy();
     expect(res.body.accountId).toBeUndefined();
+  });
+
+  it("rejects a track someone else already submitted to the round, but lets you resubmit your own", async () => {
+    const { app } = buildApp();
+    const { roundId, player, host } = await createLeagueWithPlayer(app);
+    const post = (token: string, body: object) =>
+      request(app).post(`/rounds/${roundId}/submissions`).set('Authorization', `Bearer ${token}`).send(body);
+
+    expect((await post(player.token, track)).status).toBe(201);
+    expect((await post(player.token, track)).status).toBe(201);
+    const dup = await post(host.token, track);
+    expect(dup.status).toBe(409);
+    expect(dup.body.error).toMatch(/already submitted/);
+    // A different upload of the same recording counts too.
+    expect((await post(host.token, { ...track, externalId: 'other-upload', title: 'Never Gonna Give You Up (feat. Nobody)' })).status).toBe(409);
+    expect((await post(host.token, { ...track, externalId: 'fake-track-100', title: 'Together Forever' })).status).toBe(201);
   });
 
   it('stores a trimmed comment, clears it on a comment-less resubmit, and rejects an over-long one', async () => {

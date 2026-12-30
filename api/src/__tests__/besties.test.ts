@@ -75,7 +75,7 @@ describe('GET /accounts/me/besties', () => {
     const subs: string[] = [];
     for (const m of a.members) {
       const r = await request(app).post(`/rounds/${b.body.round.id}/submissions`).set('Authorization', `Bearer ${m.token}`)
-        .send({ externalId: `x-${m.accountId}`, title: 't', artist: 'a', service: 'youtube_music' });
+        .send({ externalId: `x-${m.accountId}`, title: `t-${m.accountId}`, artist: 'a', service: 'youtube_music' });
       subs.push(r.body.submissionId);
     }
     await closeSubmissionWindow(testDb.pool, b.body.round.id);
@@ -131,7 +131,7 @@ describe('GET /leagues/:leagueId/besties', () => {
     const subs: string[] = [];
     for (const m of [me, third]) {
       const r = await request(app).post(`/rounds/${b.body.round.id}/submissions`).set('Authorization', `Bearer ${m.token}`)
-        .send({ externalId: `x-${m.accountId}`, title: 't', artist: 'a', service: 'youtube_music' });
+        .send({ externalId: `x-${m.accountId}`, title: `t-${m.accountId}`, artist: 'a', service: 'youtube_music' });
       subs.push(r.body.submissionId);
     }
     await closeSubmissionWindow(testDb.pool, b.body.round.id);

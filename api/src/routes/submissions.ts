@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ServiceUnavailableError } from '../adapters/types.js';
 import { searchWithFallback } from '../adapters/fallbackSearch.js';
 import { findService, serviceFor, type AdapterRegistry } from '../adapters/registry.js';
+import { isSameRecording } from '../adapters/trackIdentity.js';
 import { requireAuth, type AccountsDeps, type AuthedRequest } from './accounts.js';
 import { isLeagueMember, loadRound } from '../rounds.js';
 import { guessingOpened, submissionOpened } from '../roundTimeline.js';
@@ -139,6 +140,23 @@ export function createSubmissionsRouter(deps: SubmissionsDeps): Router {
       return;
     }
     const { track } = resolution;
+
+    // Two players can't bring the same song to one round: same service id, or the same recording
+    // found on another service / a different upload. The error never says who has it.
+    // ponytail: check-then-insert, so two simultaneous submits of one song can both land.
+    const others = await deps.pool.query<{ service: string; external_id: string; title: string; artist: string; duration_ms: number | null }>(
+      'SELECT service, external_id, title, artist, duration_ms FROM submissions WHERE round_id = $1 AND account_id <> $2',
+      [req.params.roundId, accountId],
+    );
+    const taken = others.rows.some(
+      (o) =>
+        (o.service === adapter.service && o.external_id === track.externalId) ||
+        isSameRecording(track, { title: o.title, artist: o.artist, durationMs: o.duration_ms ?? undefined }),
+    );
+    if (taken) {
+      res.status(409).json({ error: 'Someone already submitted that track this round. Pick another one.' });
+      return;
+    }
 
     // Submitting again replaces your track, up to the deadline checked above and no further --
     // there is no second gate and no "reopen". `DO UPDATE` rather than DELETE + INSERT keeps the
